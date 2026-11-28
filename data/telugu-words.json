@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "lastUpdated": "2025-11-16",
-  "description": "Telugu Wordle Word Database - Contains valid Telugu words for gameplay",
+  "description": "Wordulu Word Database - Contains valid Telugu words for gameplay",
   "wordLengthRange": {
     "min": 2,
     "max": 5,

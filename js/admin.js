@@ -1,6 +1,6 @@
 /**
  * admin.js
- * Admin panel functionality for Telugu Wordle
+ * Admin panel functionality for Wordulu
  *
  * Sign-in uses Firebase Authentication (Google). Only accounts listed in the
  * Firestore "admins" collection can change words; this is enforced by the

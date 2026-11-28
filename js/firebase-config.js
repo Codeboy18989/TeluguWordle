@@ -1,6 +1,6 @@
 /**
  * firebase-config.js
- * Firebase configuration and initialization for Telugu Wordle
+ * Firebase configuration and initialization for Wordulu
  */
 
 // Firebase configuration

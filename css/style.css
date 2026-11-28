@@ -24,6 +24,7 @@
     --color-key-text: #1a1a1b;
     --color-modal-bg: rgba(0, 0, 0, 0.5);
     --color-keyboard-bg: rgba(255, 255, 255, 0.95);
+    --color-brand: #5B2DAA; /* Wordulu purple (icons, installed-app colours) */
     
     /* Animation timing */
     --animation-speed-fast: 0.15s;
@@ -96,8 +97,22 @@ header h1 {
     font-size: 24px;
     font-weight: 700;
     letter-spacing: 0.2px;
-    text-transform: uppercase;
     margin: 0;
+}
+
+/* Wordulu brand: logo tile + name in the brand purple */
+header h1.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-brand);
+    letter-spacing: 0;
+}
+
+.brand-logo {
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
 }
 
 /* Hint as simple subtitle below title */

@@ -1,6 +1,6 @@
 /**
  * main.js
- * Entry point for the Telugu Wordle game application.
+ * Entry point for the Wordulu game application.
  * Initializes the game and sets up event listeners.
  */
 

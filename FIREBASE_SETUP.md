@@ -1,6 +1,6 @@
-# Firebase Setup Guide for Telugu Wordle
+# Firebase Setup Guide for Wordulu
 
-This guide will help you set up Firebase Firestore for your Telugu Wordle word database.
+This guide will help you set up Firebase Firestore for your Wordulu word database.
 
 ## Step 1: Create a Firebase Project
 

@@ -1,6 +1,6 @@
 /**
  * game.js
- * Core game logic for the Telugu Wordle game.
+ * Core game logic for the Wordulu game.
  */
 
 const TeluguWordle = (function() {
