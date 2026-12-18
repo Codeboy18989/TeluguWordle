@@ -1,6 +1,6 @@
 /**
  * storage.js
- * Handles local storage for the Telugu Wordle game.
+ * Handles local storage for the Wordulu game.
  * Manages game state persistence and statistics.
  */
 

@@ -1,6 +1,6 @@
-# Telugu Wordle Word Database
+# Wordulu Word Database
 
-This directory contains the word database for the Telugu Wordle game.
+This directory contains the word database for the Wordulu game.
 
 ## Files
 
@@ -157,4 +157,4 @@ When adding new words, please:
 
 ## License
 
-The word database is part of the Telugu Wordle project. Telugu language content is in the public domain.
+The word database is part of the Wordulu project. Telugu language content is in the public domain.

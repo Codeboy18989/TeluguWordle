@@ -5,9 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#6aaa64">
-    <title>తెలుగు Wordle - Telugu Word Game</title>
-    <meta name="description" content="A Wordle game implementation in Telugu language">
+    <meta name="apple-mobile-web-app-title" content="Wordulu">
+    <meta name="application-name" content="Wordulu">
+    <meta name="theme-color" content="#5B2DAA">
+    <title>Wordulu - తెలుగు పదాల ఆట</title>
+    <meta name="description" content="Wordulu: a daily Telugu word game. Guess the day's Telugu word in 6 tries.">
+
+    <!-- Icons (relative paths so the game works from any folder) -->
+    <link rel="icon" href="icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -26,7 +34,10 @@
     <div class="container">
         <header>
             <div class="header-title-section">
-                <h1>తెలుగు Wordle</h1>
+                <h1 class="brand">
+                    <img src="icons/icon-192.png" alt="" class="brand-logo" width="28" height="28">
+                    <span>Wordulu</span>
+                </h1>
                 <!-- Hint: hidden until the player taps the 💡 button -->
                 <div id="hint-text" class="hint-subtitle" style="display: none;" aria-live="polite"></div>
             </div>

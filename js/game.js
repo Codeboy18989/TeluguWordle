@@ -1,6 +1,6 @@
 /**
  * game.js
- * Core game logic for the Telugu Wordle game.
+ * Core game logic for the Wordulu game.
  */
 
 const TeluguWordle = (function() {
@@ -80,6 +80,17 @@ const TeluguWordle = (function() {
         if (state.gameStatus !== 'playing') {
             setTimeout(showGameResult, 400);
         }
+    }
+
+    /**
+     * Is this guess one of today's extra accepted answers?
+     * Only applies to today's puzzle word (not a game kept from before a
+     * mid-day word change).
+     */
+    function isAlsoAccepted(guess) {
+        if (!daily || !daily.alsoAccept || !daily.alsoAccept.length) return false;
+        if (state.targetWord !== daily.word) return false;
+        return daily.alsoAccept.includes(TeluguUtils.normalizeTeluguText(guess));
     }
 
     /**
@@ -416,7 +427,7 @@ const TeluguWordle = (function() {
 
         // Check if it's a valid Telugu word (but don't block submission)
         // This allows learners to see color feedback even for invalid words
-        const isValidWord = TeluguWordList.isValidWord(state.currentGuess);
+        const isValidWord = TeluguWordList.isValidWord(state.currentGuess) || isAlsoAccepted(state.currentGuess);
         if (!isValidWord) {
             console.log('Word not in dictionary:', state.currentGuess, '- but showing feedback anyway');
             // Show a brief notification, but continue with evaluation
@@ -446,6 +457,11 @@ const TeluguWordle = (function() {
     function evaluateGuess(guess) {
         const guessParts = TeluguUtils.splitTeluguWord(guess);
         const results = [];
+
+        // An extra answer the admin accepts for today (e.g. a synonym) wins outright
+        if (isAlsoAccepted(guess)) {
+            return guessParts.map(letter => ({ letter, status: 'correct' }));
+        }
 
         // Make copies to avoid modifying originals
         const targetCopy = [...state.targetWordParts];
@@ -695,8 +711,15 @@ const TeluguWordle = (function() {
             messageElement.textContent = 'మీరు పదాన్ని ఊహించలేకపోయారు.';
         }
         
-        // Show correct word
-        correctWordElement.textContent = `సరైన పదం: ${state.targetWord}`;
+        // Show correct word (and credit an accepted alternative answer)
+        const winningGuess = state.gameStatus === 'won' ? state.guesses[state.guesses.length - 1] : null;
+        if (winningGuess && isAlsoAccepted(winningGuess)) {
+            correctWordElement.textContent =
+                `మీ జవాబు "${winningGuess}" కూడా సరైనదే! ఈరోజు పదం: ${state.targetWord} ` +
+                `(Your answer is also correct! Today's word: ${state.targetWord})`;
+        } else {
+            correctWordElement.textContent = `సరైన పదం: ${state.targetWord}`;
+        }
         
         // Show statistics
         const stats = GameStorage.getStatistics();

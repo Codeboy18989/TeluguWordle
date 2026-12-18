@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Telugu Wordle Admin</title>
+    <title>Wordulu Admin</title>
+    <link rel="icon" href="icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <meta name="theme-color" content="#5B2DAA">
     <link rel="stylesheet" href="css/style.css">
     <style>
         /* The game page locks scrolling (board + keyboard fit the screen);
@@ -89,6 +92,37 @@
             margin-top: 10px;
         }
         
+        .date-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-row input[type="date"] {
+            flex: 1;
+        }
+
+        .date-chip {
+            background-color: #ece8f4;
+            color: #5B2DAA;
+            padding: 8px 12px;
+            white-space: nowrap;
+        }
+
+        .date-chip:hover {
+            background-color: #ddd3f0;
+        }
+
+        .date-chip.active {
+            background-color: #5B2DAA;
+            color: white;
+        }
+
+        .date-relative {
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
         .word-history {
             max-height: 200px;
             overflow-y: auto;
@@ -101,7 +135,10 @@
 <body>
     <div class="container">
         <header>
-            <h1>తెలుగు Wordle Admin</h1>
+            <h1 class="brand">
+                <img src="icons/icon-192.png" alt="" class="brand-logo" width="28" height="28">
+                <span>Wordulu Admin</span>
+            </h1>
         </header>
         
         <main>
@@ -151,7 +188,12 @@
                     <p>Pick a date, then set the word, a hint, or both. Leave the word empty to keep the automatic word and just add a hint.</p>
                     <div class="form-group">
                         <label for="word-date">Date:</label>
-                        <input type="date" id="word-date">
+                        <div class="date-row">
+                            <input type="date" id="word-date">
+                            <button type="button" id="date-today-button" class="date-chip">Today</button>
+                            <button type="button" id="date-tomorrow-button" class="date-chip">Tomorrow</button>
+                        </div>
+                        <div id="date-relative" class="date-relative"></div>
                         <div id="entry-status" style="font-size: 13px; color: #555; margin-top: 5px;"></div>
                     </div>
                     <div class="form-group">
@@ -161,6 +203,10 @@
                     <div class="form-group">
                         <label for="hint-input">Hint (optional, Telugu or English):</label>
                         <textarea id="hint-input" rows="2" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" placeholder="ఉదా: ఒక జంతువు (Example: An animal)"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="also-accept-input">Also accept as correct (optional, comma separated, same length as the answer):</label>
+                        <input type="text" id="also-accept-input" placeholder="ఉదా: పక్కన" style="width: 100%;">
                     </div>
                     <div style="display: flex; gap: 10px;">
                         <button id="set-word-button">Save for this date</button>

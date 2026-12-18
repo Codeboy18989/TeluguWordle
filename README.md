@@ -1,6 +1,6 @@
-# Telugu Wordle - తెలుగు Wordle
+# Wordulu - తెలుగు పదాల ఆట
 
-A web-based implementation of the popular Wordle game adapted for the Telugu language. This game is built with HTML, CSS, and vanilla JavaScript, focusing on proper handling of the Telugu script.
+Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telugu script. This game is built with HTML, CSS, and vanilla JavaScript, focusing on proper handling of the Telugu script.
 
 ## Features
 
