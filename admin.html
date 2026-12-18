@@ -92,6 +92,37 @@
             margin-top: 10px;
         }
         
+        .date-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-row input[type="date"] {
+            flex: 1;
+        }
+
+        .date-chip {
+            background-color: #ece8f4;
+            color: #5B2DAA;
+            padding: 8px 12px;
+            white-space: nowrap;
+        }
+
+        .date-chip:hover {
+            background-color: #ddd3f0;
+        }
+
+        .date-chip.active {
+            background-color: #5B2DAA;
+            color: white;
+        }
+
+        .date-relative {
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
         .word-history {
             max-height: 200px;
             overflow-y: auto;
@@ -157,7 +188,12 @@
                     <p>Pick a date, then set the word, a hint, or both. Leave the word empty to keep the automatic word and just add a hint.</p>
                     <div class="form-group">
                         <label for="word-date">Date:</label>
-                        <input type="date" id="word-date">
+                        <div class="date-row">
+                            <input type="date" id="word-date">
+                            <button type="button" id="date-today-button" class="date-chip">Today</button>
+                            <button type="button" id="date-tomorrow-button" class="date-chip">Tomorrow</button>
+                        </div>
+                        <div id="date-relative" class="date-relative"></div>
                         <div id="entry-status" style="font-size: 13px; color: #555; margin-top: 5px;"></div>
                     </div>
                     <div class="form-group">

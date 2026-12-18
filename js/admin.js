@@ -60,10 +60,11 @@
         if (addBulkWordsButton) addBulkWordsButton.addEventListener('click', handleAddBulkWords);
         if (clearCustomWordsButton) clearCustomWordsButton.addEventListener('click', handleClearCustomWords);
 
-        // Default the date picker to tomorrow (local date)
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        wordDateInput.value = DailyChallenge.getDateKey(tomorrow);
+        // Default the date picker to TODAY (local date). Defaulting to
+        // tomorrow made it easy to save today's hint for the wrong day.
+        wordDateInput.value = DailyChallenge.getDateKey();
+        document.getElementById('date-today-button').addEventListener('click', () => setDateOffset(0));
+        document.getElementById('date-tomorrow-button').addEventListener('click', () => setDateOffset(1));
 
         if (!FirebaseDB.isInitialized() || !FirebaseDB.auth) {
             showLoginPanel('Firebase could not be loaded. Check your internet connection and refresh.');
@@ -193,10 +194,47 @@
             (puzzle.hint ? ` · Hint: ${puzzle.hint}` : ' · No hint');
     }
 
+    function setDateOffset(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        wordDateInput.value = DailyChallenge.getDateKey(d);
+        loadSelectedEntry();
+    }
+
+    /**
+     * Describe a date key relative to the admin's today, e.g.
+     * "Today, Fri 18 Dec" / "Tomorrow, Sat 19 Dec" / "In 3 days, ...".
+     */
+    function describeDate(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const days = Math.round((date - today) / 86400000);
+        const pretty = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        const relative = days === 0 ? 'Today'
+            : days === 1 ? 'Tomorrow'
+            : days === -1 ? 'Yesterday'
+            : days > 1 ? `In ${days} days` : `${-days} days ago`;
+        return { days, text: `${relative}, ${pretty}` };
+    }
+
+    function renderDateLabel() {
+        const label = document.getElementById('date-relative');
+        if (!wordDateInput.value) { label.textContent = ''; return; }
+        const { days, text } = describeDate(wordDateInput.value);
+        label.textContent = days < 0 ? `${text} (past date: players won't see this)` : text;
+        label.style.color = days === 0 ? '#2e7d32' : days < 0 ? '#c0392b' : '#5B2DAA';
+        document.getElementById('date-today-button').classList.toggle('active', days === 0);
+        document.getElementById('date-tomorrow-button').classList.toggle('active', days === 1);
+    }
+
     // Prefill the form with whatever is already saved for the chosen date
-    async function loadSelectedEntry() {
+    // keepMessage: true after a save/remove, so its confirmation stays visible
+    async function loadSelectedEntry({ keepMessage = false } = {}) {
         const dateKey = wordDateInput.value;
-        wordMessage.textContent = '';
+        if (!keepMessage) wordMessage.textContent = '';
+        renderDateLabel();
         if (!dateKey) return;
 
         entryStatus.textContent = 'Checking this date...';
@@ -267,12 +305,26 @@
         }
         if (hint) entry.hint = hint;
 
+        // Guard against a hint that gives the answer away
+        const answer = entry.word || TeluguWordList.getWordOfDay(dateKey);
+        if (hint && TeluguUtils.normalizeTeluguText(hint).includes(TeluguUtils.normalizeTeluguText(answer))) {
+            const proceed = confirm(`Heads up: this hint contains the answer for ${describeDate(dateKey).text} ("${answer}"). Players who tap 💡 will see the answer.\n\nSave it anyway?`);
+            if (!proceed) {
+                showMessage(wordMessage, 'Not saved. Try a hint that doesn\'t include the answer.', true);
+                return;
+            }
+        }
+
         showMessage(wordMessage, 'Saving...', false);
         try {
             await dailyDoc(dateKey).set(entry);
-            showMessage(wordMessage, `${summary}${hint ? ' with hint' : ''} saved for ${dateKey}. Every player will get it.`, false);
+            const when = describeDate(dateKey);
+            const timing = when.days === 0 ? 'Players see it now (they may need to refresh the game).'
+                : when.days > 0 ? `Players will see it on that day, not before.`
+                : `That date has already passed, so players won't see it.`;
+            showMessage(wordMessage, `✅ ${summary}${hint ? ' with hint' : ''} saved for ${when.text}. ${timing}`, when.days < 0);
             loadCurrentWord();
-            loadSelectedEntry();
+            loadSelectedEntry({ keepMessage: true });
             loadWordHistory();
         } catch (error) {
             console.error('Error saving daily word:', error);
@@ -287,9 +339,9 @@
         }
         try {
             await dailyDoc(dateKey).delete();
-            showMessage(wordMessage, `Removed the entry for ${dateKey}.`, false);
+            showMessage(wordMessage, `Removed the entry for ${describeDate(dateKey).text}.`, false);
             loadCurrentWord();
-            loadSelectedEntry();
+            loadSelectedEntry({ keepMessage: true });
             loadWordHistory();
         } catch (error) {
             showMessage(wordMessage, describeError(error), true);
