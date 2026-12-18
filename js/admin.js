@@ -20,6 +20,7 @@
     const newWordInput = document.getElementById('new-word');
     const wordDateInput = document.getElementById('word-date');
     const hintInput = document.getElementById('hint-input');
+    const alsoAcceptInput = document.getElementById('also-accept-input');
     const setWordButton = document.getElementById('set-word-button');
     const deleteEntryButton = document.getElementById('delete-entry-button');
     const wordMessage = document.getElementById('word-message');
@@ -191,7 +192,8 @@
         currentWordMeta.textContent =
             (puzzle.source === 'firestore' ? 'Scheduled by admin' : 'Picked automatically (nothing scheduled)') +
             ` · ${puzzle.date}` +
-            (puzzle.hint ? ` · Hint: ${puzzle.hint}` : ' · No hint');
+            (puzzle.hint ? ` · Hint: ${puzzle.hint}` : ' · No hint') +
+            (puzzle.alsoAccept.length ? ` · Also accepted: ${puzzle.alsoAccept.join(', ')}` : '');
     }
 
     function setDateOffset(days) {
@@ -243,6 +245,7 @@
             const data = doc.exists ? doc.data() : null;
             newWordInput.value = (data && data.word) || '';
             hintInput.value = (data && data.hint) || '';
+            alsoAcceptInput.value = (data && Array.isArray(data.alsoAccept)) ? data.alsoAccept.join(', ') : '';
             deleteEntryButton.style.display = data ? 'inline-block' : 'none';
             entryStatus.textContent = data
                 ? 'Something is already scheduled for this date. Editing it will replace it.'
@@ -275,13 +278,14 @@
         const dateKey = wordDateInput.value;
         const rawWord = newWordInput.value.trim();
         const hint = hintInput.value.trim();
+        const alsoAcceptRaw = alsoAcceptInput.value.split(/[,،\n]+/).map(w => w.trim()).filter(Boolean);
 
         if (!dateKey) {
             showMessage(wordMessage, 'Please choose a date', true);
             return;
         }
-        if (!rawWord && !hint) {
-            showMessage(wordMessage, 'Enter a word, a hint, or both', true);
+        if (!rawWord && !hint && !alsoAcceptRaw.length) {
+            showMessage(wordMessage, 'Enter a word, a hint, or extra answers', true);
             return;
         }
 
@@ -305,8 +309,32 @@
         }
         if (hint) entry.hint = hint;
 
-        // Guard against a hint that gives the answer away
         const answer = entry.word || TeluguWordList.getWordOfDay(dateKey);
+
+        // Extra correct answers (e.g. synonyms) must fit the same grid
+        if (alsoAcceptRaw.length) {
+            const answerUnits = TeluguUtils.splitTeluguWord(answer).length;
+            const extras = [];
+            for (const raw of alsoAcceptRaw) {
+                const w = TeluguUtils.normalizeTeluguText(raw);
+                const units = TeluguUtils.splitTeluguWord(w).length;
+                if (!/[\u0C00-\u0C7F]/.test(w)) {
+                    showMessage(wordMessage, `"${raw}" isn't Telugu text. Type extra answers in Telugu.`, true);
+                    return;
+                }
+                if (units !== answerUnits) {
+                    showMessage(wordMessage, `"${raw}" has ${units} units but the answer "${answer}" has ${answerUnits}. Extra answers must be the same length.`, true);
+                    return;
+                }
+                if (w !== answer && !extras.includes(w)) extras.push(w);
+            }
+            if (extras.length) {
+                entry.alsoAccept = extras;
+                summary += ` (also accepting ${extras.join(', ')})`;
+            }
+        }
+
+        // Guard against a hint that gives the answer away
         if (hint && TeluguUtils.normalizeTeluguText(hint).includes(TeluguUtils.normalizeTeluguText(answer))) {
             const proceed = confirm(`Heads up: this hint contains the answer for ${describeDate(dateKey).text} ("${answer}"). Players who tap 💡 will see the answer.\n\nSave it anyway?`);
             if (!proceed) {
@@ -373,7 +401,8 @@
                 const date = document.createElement('strong');
                 date.textContent = `${doc.id}${label}: `;
                 item.appendChild(date);
-                item.appendChild(document.createTextNode(word + (data.hint ? ` · 💡 ${data.hint}` : '')));
+                const extras = Array.isArray(data.alsoAccept) && data.alsoAccept.length ? ` · ✔ also ${data.alsoAccept.join(', ')}` : '';
+                item.appendChild(document.createTextNode(word + extras + (data.hint ? ` · 💡 ${data.hint}` : '')));
                 item.style.cursor = 'pointer';
                 item.title = 'Click to edit';
                 item.addEventListener('click', () => {

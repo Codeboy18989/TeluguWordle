@@ -88,27 +88,38 @@ const DailyChallenge = (function() {
     }
 
     /**
+     * Extra answers the admin also accepts as correct (e.g. a synonym).
+     * Only words with the same number of units as the answer can be typed
+     * into the grid, so others are ignored.
+     */
+    function cleanAlsoAccept(list, answer) {
+        if (!Array.isArray(list)) return [];
+        const units = TeluguUtils.splitTeluguWord(answer).length;
+        const seen = new Set([answer]);
+        return list
+            .filter(w => typeof w === 'string')
+            .map(w => TeluguUtils.normalizeTeluguText(w.trim()))
+            .filter(w => w && TeluguUtils.splitTeluguWord(w).length === units && !seen.has(w) && seen.add(w));
+    }
+
+    /**
      * Resolve the puzzle for a date (today by default).
-     * @returns {Promise<{date: string, word: string, hint: string, source: string}>}
+     * @returns {Promise<{date: string, word: string, hint: string, alsoAccept: string[], source: string}>}
      */
     async function load({ date = getDateKey(), timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
         const entry = await fetchEntry(date, timeoutMs);
         const hint = entry && typeof entry.hint === 'string' ? entry.hint.trim() : '';
+        const scheduled = entry && isUsableWord(entry.word);
 
-        if (entry && isUsableWord(entry.word)) {
-            return {
-                date,
-                word: TeluguUtils.normalizeTeluguText(entry.word),
-                hint,
-                source: 'firestore'
-            };
-        }
+        // An admin may set just a hint / extra answers for the automatic word
+        const word = scheduled ? TeluguUtils.normalizeTeluguText(entry.word) : TeluguWordList.getWordOfDay(date);
 
         return {
             date,
-            word: TeluguWordList.getWordOfDay(date),
-            hint, // An admin may set just a hint for the automatic word
-            source: 'auto'
+            word,
+            hint,
+            alsoAccept: cleanAlsoAccept(entry && entry.alsoAccept, word),
+            source: scheduled ? 'firestore' : 'auto'
         };
     }
 
@@ -119,6 +130,7 @@ const DailyChallenge = (function() {
         revealAtFor,
         msUntilNextDay,
         fetchEntry,
+        cleanAlsoAccept,
         load
     };
 })();
