@@ -30,9 +30,17 @@ const TeluguWordle = (function() {
         gameBoard: null,         // Reference to game board element
         initialized: false,      // Flag to track initialization
         date: '',                // Puzzle date (YYYY-MM-DD, player's local day)
-        hint: '',                // Today's hint (may be empty)
-        hintRevealed: false      // Whether the player has opened the hint
+        hint: '',                // Today's admin hint (may be empty)
+        hintsRevealed: []        // Ids of the hint-ladder clues the player opened
     };
+
+    // Hint ladder: each clue gives a little more and unlocks only after
+    // enough guesses, so players get help when they are stuck, not before.
+    const HINT_LADDER = [
+        { id: 'hint', after: 0, label: 'సూచన (Clue)' },
+        { id: 'first', after: 3, label: 'మొదటి అక్షరం (First letter)' },
+        { id: 'letters', after: 5, label: 'అక్షరాలు, గుర్తులు లేకుండా (Letters without vowel signs)' }
+    ];
 
     // Today's puzzle, provided by DailyChallenge.load() via init()
     let daily = null;
@@ -127,7 +135,7 @@ const TeluguWordle = (function() {
         // Today's word (same for every player)
         state.date = daily.date;
         state.hint = daily.hint;
-        state.hintRevealed = false;
+        state.hintsRevealed = [];
         state.targetWord = daily.word;
         state.targetWordParts = TeluguUtils.splitTeluguWord(state.targetWord);
 
@@ -209,7 +217,9 @@ const TeluguWordle = (function() {
         state.gameStatus = savedState.gameStatus;
         state.currentRow = savedState.currentRow;
         state.date = savedState.date;
-        state.hintRevealed = !!savedState.hintRevealed;
+        state.hintsRevealed = Array.isArray(savedState.hintsRevealed)
+            ? savedState.hintsRevealed
+            : (savedState.hintRevealed ? ['hint'] : []); // older saves had one hint
         // Hint always comes from today's puzzle, so admin edits show up
         state.hint = daily.hint;
         
@@ -358,6 +368,22 @@ const TeluguWordle = (function() {
         console.log('=== END ADD LETTER ===');
     }
     
+    /**
+     * Replace the whole current guess (used by the Learner level, which
+     * converts English letters to Telugu as the player types).
+     * @param {string} text - Telugu text for the current row
+     * @returns {boolean} false if it doesn't fit (too long) or input is paused
+     */
+    function setGuessText(text) {
+        if (state.gameStatus !== 'playing' || state.revealingRow) return false;
+        text = text || '';
+        if (TeluguUtils.splitTeluguWord(text).length > state.targetWordParts.length) return false;
+        state.currentGuess = text;
+        updateCurrentRow();
+        saveGameState();
+        return true;
+    }
+
     /**
      * Delete the last letter from the current guess
      */
@@ -603,6 +629,14 @@ const TeluguWordle = (function() {
         
         // Save game state
         saveGameState();
+        document.dispatchEvent(new CustomEvent('wordulu:guess-done'));
+
+        // A new clue on the hint ladder just unlocked
+        renderHint();
+        const next = nextHint();
+        if (state.gameStatus === 'playing' && next && next.after === state.guesses.length && next.after > 0) {
+            setTimeout(() => showNotification('💡 కొత్త సూచన సిద్ధం (A new clue is ready)'), 300);
+        }
         
         // Show game result if game is over
         if (state.gameStatus !== 'playing') {
@@ -628,7 +662,7 @@ const TeluguWordle = (function() {
             currentRow: state.currentRow,
             wordLength: state.targetWordParts.length, // Save word length for proper UI restoration
             date: state.date,
-            hintRevealed: state.hintRevealed
+            hintsRevealed: state.hintsRevealed
         };
         
         GameStorage.saveGameState(gameState);
@@ -710,6 +744,10 @@ const TeluguWordle = (function() {
             titleElement.textContent = 'అయ్యో! (Oops!)';
             messageElement.textContent = 'మీరు పదాన్ని ఊహించలేకపోయారు.';
         }
+        const cluesUsed = state.hintsRevealed.length;
+        if (cluesUsed) {
+            messageElement.textContent += ` 💡 ${cluesUsed} సూచన${cluesUsed > 1 ? 'లు' : ''} (${cluesUsed} clue${cluesUsed > 1 ? 's' : ''} used)`;
+        }
         
         // Show correct word (and credit an accepted alternative answer)
         const winningGuess = state.gameStatus === 'won' ? state.guesses[state.guesses.length - 1] : null;
@@ -782,23 +820,62 @@ const TeluguWordle = (function() {
     }
 
     // ------------------------------------------------------------------------
-    // HINT
-    // The hint is hidden until the player taps the 💡 button, so it stays
-    // optional. A dot on the button means a hint is available today.
+    // HINT LADDER (💡)
+    // 1. The admin's clue for the day (if any), available from the start
+    // 2. The first letter, after 3 guesses
+    // 3. All the letters without vowel signs, after 5 guesses
+    // Clues stay hidden until the player asks, and opened clues stay on
+    // screen under the title so they don't have to remember them.
     // ------------------------------------------------------------------------
+
+    function hintText(id) {
+        if (id === 'hint') return state.hint;
+        if (id === 'first') return state.targetWordParts[0] || '';
+        if (id === 'letters') {
+            return state.targetWordParts.map(part => TeluguUtils.getBaseConsonant(part)).join(' · ');
+        }
+        return '';
+    }
+
+    /** The clues available today (no admin clue means the ladder starts at 2) */
+    function hintLadder() {
+        return HINT_LADDER.filter(rung => rung.id !== 'hint' || !!state.hint);
+    }
+
+    function isUnlocked(rung) {
+        return state.gameStatus !== 'playing' || state.guesses.length >= rung.after;
+    }
+
+    function nextHint() {
+        return hintLadder().find(rung => !state.hintsRevealed.includes(rung.id)) || null;
+    }
+
+    function revealNextHint() {
+        const next = nextHint();
+        if (!next || !isUnlocked(next)) return;
+        state.hintsRevealed = [...state.hintsRevealed, next.id];
+        saveGameState();
+        renderHint();
+    }
 
     function setupHint() {
         const hintButton = document.getElementById('hint-button');
-        if (!hintButton) return;
+        const panel = document.getElementById('hint-panel');
+        if (!hintButton || !panel) return;
 
-        hintButton.addEventListener('click', () => {
-            if (!state.hint) {
-                showNotification('ఈరోజు సూచన లేదు (No hint today)');
-                return;
-            }
-            state.hintRevealed = !state.hintRevealed;
-            saveGameState();
+        hintButton.addEventListener('click', event => {
+            event.stopPropagation();
+            panel.classList.toggle('hidden');
             renderHint();
+        });
+        panel.addEventListener('click', event => {
+            event.stopPropagation();
+            if (event.target.closest('[data-reveal-hint]')) revealNextHint();
+            if (event.target.closest('[data-close-hint]')) panel.classList.add('hidden');
+        });
+        document.addEventListener('click', () => panel.classList.add('hidden'));
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') panel.classList.add('hidden');
         });
 
         renderHint();
@@ -806,39 +883,79 @@ const TeluguWordle = (function() {
 
     function renderHint() {
         const hintButton = document.getElementById('hint-button');
-        const hintText = document.getElementById('hint-text');
-        if (!hintButton || !hintText) return;
+        const hintTextEl = document.getElementById('hint-text');
+        const panel = document.getElementById('hint-panel');
+        if (!hintButton || !hintTextEl || !panel) return;
 
-        const hasHint = !!state.hint;
-        hintButton.classList.toggle('has-hint', hasHint && !state.hintRevealed);
-        hintButton.classList.toggle('no-hint', !hasHint);
-        hintButton.setAttribute('aria-label', hasHint
-            ? (state.hintRevealed ? 'Hide hint' : 'Show hint')
-            : 'No hint today');
-        hintButton.title = hasHint
-            ? (state.hintRevealed ? 'సూచన దాచు (Hide hint)' : 'సూచన చూడు (Show hint)')
-            : 'ఈరోజు సూచన లేదు (No hint today)';
+        const ladder = hintLadder();
+        const next = nextHint();
+        const ready = !!next && isUnlocked(next) && state.gameStatus === 'playing';
+        hintButton.classList.toggle('has-hint', ready);
+        hintButton.classList.remove('no-hint');
+        hintButton.setAttribute('aria-label', ready ? 'Hint: a clue is ready' : 'Hints');
+        hintButton.title = ready ? 'సూచన సిద్ధం (A clue is ready)' : 'సూచనలు (Clues)';
 
-        if (hasHint && state.hintRevealed) {
-            hintText.textContent = state.hint;
-            hintText.style.display = 'block';
+        // Opened clues stay visible under the title
+        const opened = ladder.filter(rung => state.hintsRevealed.includes(rung.id));
+        if (opened.length) {
+            hintTextEl.textContent = opened.map(rung => hintText(rung.id)).join(' · ');
+            hintTextEl.style.display = 'block';
         } else {
-            hintText.textContent = '';
-            hintText.style.display = 'none';
+            hintTextEl.textContent = '';
+            hintTextEl.style.display = 'none';
         }
+
+        // The ladder itself
+        const list = document.createElement('ol');
+        list.className = 'hint-ladder';
+        ladder.forEach(rung => {
+            const item = document.createElement('li');
+            const label = document.createElement('div');
+            label.className = 'hint-rung-label';
+            label.textContent = rung.label;
+            item.appendChild(label);
+
+            const body = document.createElement('div');
+            body.className = 'hint-rung-body';
+            if (state.hintsRevealed.includes(rung.id)) {
+                item.className = 'opened';
+                body.textContent = hintText(rung.id);
+            } else if (rung === next && isUnlocked(rung)) {
+                item.className = 'ready';
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.revealHint = '';
+                button.textContent = 'చూపించు (Show)';
+                body.appendChild(button);
+            } else {
+                item.className = 'locked';
+                const left = rung.after - state.guesses.length;
+                body.textContent = isUnlocked(rung)
+                    ? '🔒 ముందు పై సూచన చూడండి (Open the clue above first)'
+                    : `🔒 ఇంకా ${left} ప్రయత్నాల తర్వాత (after ${left} more guess${left > 1 ? 'es' : ''})`;
+            }
+            item.appendChild(body);
+            list.appendChild(item);
+        });
+
+        panel.innerHTML = `
+            <div class="hint-panel-header">
+                <strong>💡 సూచనలు (Clues)</strong>
+                <button type="button" class="hint-panel-close" data-close-hint aria-label="Close">&times;</button>
+            </div>`;
+        panel.appendChild(list);
+        const note = document.createElement('p');
+        note.className = 'hint-panel-note';
+        note.textContent = 'ఒక్కొక్కటిగా, అవసరమైనప్పుడే (One at a time, only when you need it)';
+        panel.appendChild(note);
     }
-    
+
     /**
      * Set up event listeners for modals
      */
     function setupModalListeners() {
-        // Help button
-        document.getElementById('help-button').addEventListener('click', () => {
-            const helpModal = document.getElementById('help-modal');
-            helpModal.classList.remove('hidden');
-            helpModal.classList.add('show');
-        });
-        
+        // The help (?) and settings buttons are handled by onboarding.js
+
         // Stats button
         document.getElementById('stats-button').addEventListener('click', () => {
             showStatsModal();
@@ -912,6 +1029,8 @@ const TeluguWordle = (function() {
     return {
         init,
         handleKeyInput,
+        setGuessText,
+        getWordLength: () => state.targetWordParts.length,
         CONFIG
     };
 })();

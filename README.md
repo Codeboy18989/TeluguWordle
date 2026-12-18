@@ -17,7 +17,9 @@ Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telu
 - **Local Storage**: Game state and statistics are saved in browser storage
 - **Statistics Tracking**: Track games played, win percentage, and guess distribution
 - **Daily Challenge**: One word per day, the same for every player, changing at local midnight. The admin schedules words and optional hints in Firestore; if nothing is scheduled, a word is picked from the date so it's still shared. Streaks count consecutive days
-- **Daily Hint**: Tap 💡 to reveal the day's hint (a dot on the button means one is available)
+- **Typing levels**: *Native* uses the Telugu keyboard. *Learner* types in English letters (`amma` → అమ్మ, `samipam` → సమీపం). If a learner is close to a real word (vowel length, త/ట and so on), it is matched for them. Chosen on the first visit; change it with ⚙️, the ABC key, or the అ తెలుగు chip
+- **Hint ladder (💡)**: clues unlock one at a time, only when asked for: the day's admin clue (if any), then the first letter after 3 guesses, then the letters without vowel signs after 5. Opened clues stay under the title, and the result screen shows how many were used
+- **Short how-to**: two lines plus a looping example of a real puzzle solved in two guesses (తలుపు → తెలుగు). Shown on the first visit and from the ? button, with the full rules under "More details"
 - **Admin Panel** (`admin.html`): Google sign-in; only accounts in the Firestore `admins` collection can change words (enforced by `firestore.rules`). See `FIREBASE_SETUP.md`
 
 ## Technical Details
@@ -53,7 +55,10 @@ The application follows a modular design pattern with clear separation of concer
   - `word-list.js`: Dictionary of Telugu words
   - `daily-challenge.js`: Picks today's word/hint (Firestore, with a date-based fallback)
   - `storage.js`: Local storage management
-  - `keyboard.js`: Virtual keyboard implementation
+  - `keyboard.js`: Telugu virtual keyboard (Native level)
+  - `transliterate.js`: English letters → Telugu, with forgiving dictionary matching
+  - `learner-input.js`: English-letter keyboard and preview (Learner level)
+  - `onboarding.js`: Typing levels, the how-to with its example animation, settings
   - `game.js`: Core game logic
   - `main.js`: Application entry point
 
@@ -113,13 +118,12 @@ Note: When adding words, ensure they are semantically 5 "units" in Telugu, where
 
 ## Known Limitations
 
-- No explicit transliteration support from English keyboard input
 - Limited word corpus in the initial version
 - Basic handling of complex Telugu conjuncts
 
 ## Future Enhancements
 
-- Transliteration support for physical keyboard input
+- After the game, show where the word appears in a song (needs a song per day to be curated)
 - Expanded word dictionary
 - Theme customization
 - More sophisticated Telugu script handling for rare conjuncts

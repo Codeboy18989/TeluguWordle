@@ -341,3 +341,118 @@
         justify-content: center;
     }
 }
+/* ------------------------------------------------------------------
+   Typing levels
+   Native: the Telugu keyboard. Learner: English letters (amma -> అమ్మ)
+   ------------------------------------------------------------------ */
+.learner-keyboard {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+body.level-learner #keyboard-container .keyboard {
+    display: none;
+}
+
+body.level-learner .learner-keyboard {
+    display: flex;
+}
+
+.latin-key {
+    height: 46px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    min-width: 0;
+    padding: 0;
+}
+
+.latin-key.wide {
+    flex-grow: 1.6;
+    font-size: 0.8rem;
+}
+
+/* "samipam -> సమీపం": what you typed and the Telugu it makes */
+.learner-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 2px 2px 4px;
+    border-bottom: 1px solid var(--color-tile-border);
+}
+
+.learner-preview-text {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.lp-latin {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+}
+
+.lp-arrow {
+    color: #888;
+}
+
+.lp-telugu {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-brand);
+}
+
+.lp-note {
+    font-size: 12px;
+    color: var(--color-correct);
+    font-weight: 700;
+}
+
+/* Before typing, the preview is an example in grey */
+.learner-keyboard.is-empty .lp-latin,
+.learner-keyboard.is-empty .lp-telugu {
+    color: #9a9a9a;
+    font-weight: 500;
+}
+
+.learner-keyboard.is-empty .lp-note {
+    color: #777;
+    font-weight: 500;
+}
+
+.level-switch {
+    flex-shrink: 0;
+    border: 1px solid var(--color-brand);
+    color: var(--color-brand);
+    background: transparent;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.key.level-key {
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
+/* A letter that doesn't fit the word */
+@keyframes learner-flash {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+.learner-keyboard.flash .learner-preview {
+    animation: learner-flash 0.25s ease;
+}
