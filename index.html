@@ -142,13 +142,6 @@
             </div>
         </div>
     </div>
-    <button id="debug-reset"
-        style="position:fixed; top:70px; left:10px; z-index:999;
-               background:#e74c3c; color:white; padding:6px 10px; border-radius:5px;
-               font-size:11px; opacity:0.8; border:none; cursor:pointer;">
-    Reset
-    </button>
-
     <!-- Scripts -->
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -169,12 +162,5 @@
     <script src="js/game.js"></script>
     <script src="js/onboarding.js"></script>
     <script src="js/main.js"></script>
-    <script>
-        document.getElementById('debug-reset').addEventListener('click', function() {
-            console.log('Resetting game state...');
-            localStorage.removeItem('telugu_wordle_game_state');
-            window.location.reload();
-        });
-    </script>
 </body>
 </html>
