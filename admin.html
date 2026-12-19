@@ -123,6 +123,58 @@
             margin-top: 6px;
         }
 
+        /* Scheduling deadlines and the 7-day planner */
+        .deadline-box {
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .deadline-box.ok { background: #e8f5e9; border: 1px solid #a5d6a7; }
+        .deadline-box.todo { background: #fff4e5; border: 1px solid #ffcc80; }
+        .deadline-box small { color: #555; }
+
+        .week-planner {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+            gap: 6px;
+        }
+
+        .plan-day {
+            border: 2px solid #e2dcef;
+            border-radius: 8px;
+            padding: 6px 4px;
+            text-align: center;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1.35;
+            min-width: 0;
+        }
+
+        .plan-day:hover { border-color: #b9a6e0; background: white; }
+        .plan-day.selected { border-color: #5B2DAA; background: #f3eefc; }
+        .plan-day .pd-date { font-weight: 700; }
+        .plan-day .pd-word { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.6; }
+        .plan-day .pd-word.auto { color: #999; font-weight: 500; }
+        .plan-day .pd-state { font-size: 11px; }
+        .plan-day.live .pd-state { color: #c0392b; font-weight: 700; }
+
+        .date-timing {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .date-timing.upcoming { background: #e8f5e9; }
+        .date-timing.live { background: #fff4e5; }
+        .date-timing.done { background: #f1f1f1; color: #666; }
+
         .word-history {
             max-height: 200px;
             overflow-y: auto;
@@ -176,6 +228,13 @@
                 </div>
 
                 <div class="admin-panel">
+                    <h2>Plan ahead</h2>
+                    <div id="next-deadline" class="deadline-box">Checking the schedule...</div>
+                    <div id="week-planner" class="week-planner"></div>
+                    <p style="font-size: 12px; color: #777; margin-top: 8px;">Tap a day to edit it below. Each player gets the word for their own date, so a day starts first in <span id="first-zone-name">India</span>.</p>
+                </div>
+
+                <div class="admin-panel">
                     <h2>Today's Word</h2>
                     <p>What every player gets today:</p>
                     <div id="current-word" class="word-display">Loading...</div>
@@ -194,6 +253,7 @@
                             <button type="button" id="date-tomorrow-button" class="date-chip">Tomorrow</button>
                         </div>
                         <div id="date-relative" class="date-relative"></div>
+                        <div id="date-timing" class="date-timing" style="display: none;"></div>
                         <div id="entry-status" style="font-size: 13px; color: #555; margin-top: 5px;"></div>
                     </div>
                     <div class="form-group">

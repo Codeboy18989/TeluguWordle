@@ -441,6 +441,13 @@ body.level-learner .learner-keyboard {
     cursor: pointer;
 }
 
+.key.pollu-key {
+    flex-grow: 1;
+    font-size: 1.15rem;
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
 .key.level-key {
     color: var(--color-brand);
     font-weight: 700;

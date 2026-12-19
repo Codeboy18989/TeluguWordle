@@ -156,7 +156,17 @@
         loadCurrentWord();
         loadSelectedEntry();
         loadWordHistory();
+        loadPlanner();
         checkLegacyData();
+
+        // Keep the live/finished badges and countdowns current
+        if (!timingTimer) {
+            timingTimer = setInterval(() => {
+                renderDateLabel();
+                renderDeadline();
+                renderPlanner();
+            }, 30000);
+        }
 
         // Load word management data
         updateWordCounts();
@@ -221,14 +231,192 @@
         return { days, text: `${relative}, ${pretty}` };
     }
 
+    // ------------------------------------------------------------------
+    // Timing: when does each date go live, and how long is left to edit it?
+    // ------------------------------------------------------------------
+    const adminZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const adminIsInIndia = adminZone === 'Asia/Kolkata' || adminZone === 'Asia/Calcutta';
+    let timingTimer = null;
+    let plannerDays = [];          // [{dateKey, data}] for the 7-day strip
+    let selectedEntryData = null;  // what's saved for the date in the form
+
+    function formatAt(date, timeZone) {
+        return date.toLocaleString(undefined, {
+            timeZone, weekday: 'short', day: 'numeric', month: 'short',
+            hour: 'numeric', minute: '2-digit'
+        });
+    }
+
+    /** "Fri 18 Dec, 1:30 PM (India: Sat 19 Dec, 12:00 AM)" */
+    function formatBoth(date) {
+        const mine = formatAt(date, adminZone);
+        return adminIsInIndia ? mine : `${mine} (India: ${formatAt(date, 'Asia/Kolkata')})`;
+    }
+
+    /** "2 days 3 hrs" / "5 hrs 12 min" / "8 min" */
+    function formatDuration(ms) {
+        const minutes = Math.max(0, Math.round(ms / 60000));
+        const days = Math.floor(minutes / 1440);
+        const hours = Math.floor((minutes % 1440) / 60);
+        const mins = minutes % 60;
+        if (days) return `${days} day${days > 1 ? 's' : ''}${hours ? ` ${hours} hr${hours > 1 ? 's' : ''}` : ''}`;
+        if (hours) return `${hours} hr${hours > 1 ? 's' : ''}${mins ? ` ${mins} min` : ''}`;
+        return `${mins} min`;
+    }
+
+    /** 'upcoming' (safe to edit), 'live' (someone is playing it) or 'done'. */
+    function dateState(dateKey, now = Date.now()) {
+        const win = DailyChallenge.liveWindow(dateKey);
+        if (now < win.start.getTime()) return { state: 'upcoming', win };
+        if (now < win.end.getTime()) return { state: 'live', win };
+        return { state: 'done', win };
+    }
+
+    // The coloured line under the date: is it safe to edit, and until when?
+    function renderDateTiming() {
+        const box = document.getElementById('date-timing');
+        if (!box) return;
+        const dateKey = wordDateInput.value;
+        if (!dateKey) { box.style.display = 'none'; return; }
+
+        const now = Date.now();
+        const { state, win } = dateState(dateKey, now);
+        box.style.display = 'block';
+        box.className = `date-timing ${state}`;
+        if (state === 'upcoming') {
+            box.innerHTML = '';
+            const strong = document.createElement('strong');
+            strong.textContent = `✏️ Safe to edit for ${formatDuration(win.start - now)}.`;
+            box.appendChild(strong);
+            box.appendChild(document.createTextNode(
+                ` Goes live in ${win.firstZone.name} at ${formatBoth(win.start)}.`));
+        } else if (state === 'live') {
+            const playing = win.starts.filter(s => s.start.getTime() <= now).map(s => s.zone.name);
+            box.innerHTML = '';
+            const strong = document.createElement('strong');
+            strong.textContent = '⚠️ Live now.';
+            box.appendChild(strong);
+            box.appendChild(document.createTextNode(
+                ` Being played in ${playing.join(', ')}. Hint changes show up right away; ` +
+                `players who already started keep the word they had. Finishes ${formatBoth(win.end)}.`));
+        } else {
+            box.textContent = `🔒 Finished everywhere on ${formatBoth(win.end)}. Changes won't reach anyone.`;
+        }
+    }
+
+    // The banner at the top: the next date that hasn't started anywhere yet
+    function renderDeadline() {
+        const box = document.getElementById('next-deadline');
+        if (!box) return;
+        const now = Date.now();
+        let dateKey = DailyChallenge.getDateKey();
+        // Walk forward to the first date still upcoming everywhere
+        for (let i = 0; i < 4 && dateState(dateKey, now).state !== 'upcoming'; i++) {
+            dateKey = DailyChallenge.nextDateKey(dateKey);
+        }
+        const { win } = dateState(dateKey, now);
+        const firstZone = document.getElementById('first-zone-name');
+        if (firstZone) firstZone.textContent = win.firstZone.name;
+
+        const known = plannerDays.find(d => d.dateKey === dateKey);
+        const data = known ? known.data : undefined;
+        const word = data && data.word;
+        const hint = data && data.hint;
+        const when = describeDate(dateKey).text;
+
+        box.innerHTML = '';
+        const title = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = `⏰ Next up: ${when}`;
+        title.appendChild(strong);
+        title.appendChild(document.createTextNode(` · ${formatDuration(win.start - now)} left`));
+        box.appendChild(title);
+
+        const status = document.createElement('div');
+        if (data === undefined) {
+            status.textContent = 'Checking what is scheduled...';
+            box.className = 'deadline-box';
+        } else if (word && hint) {
+            status.textContent = `✅ Ready: ${word} with a hint.`;
+            box.className = 'deadline-box ok';
+        } else if (word) {
+            status.textContent = `⚠️ ${word} is set, but there's no hint yet.`;
+            box.className = 'deadline-box todo';
+        } else {
+            status.textContent = `⚠️ Nothing scheduled: players get the automatic word ${TeluguWordList.getWordOfDay(dateKey)}${hint ? ' (with your hint)' : ' with no hint'}.`;
+            box.className = 'deadline-box todo';
+        }
+        box.appendChild(status);
+
+        const small = document.createElement('small');
+        small.textContent = `Set it before ${formatBoth(win.start)}, when it starts in ${win.firstZone.name}.`;
+        box.appendChild(small);
+    }
+
+    // 7-day strip: yesterday to 5 days ahead, so the live days are visible
+    async function loadPlanner() {
+        const keys = [];
+        let key = DailyChallenge.previousDateKey(DailyChallenge.getDateKey());
+        for (let i = 0; i < 7; i++) { keys.push(key); key = DailyChallenge.nextDateKey(key); }
+        try {
+            const docs = await Promise.all(keys.map(k => dailyDoc(k).get()));
+            plannerDays = keys.map((k, i) => ({ dateKey: k, data: docs[i].exists ? docs[i].data() : null }));
+        } catch (error) {
+            plannerDays = [];
+            const planner = document.getElementById('week-planner');
+            if (planner) planner.textContent = describeError(error);
+        }
+        renderPlanner();
+        renderDeadline();
+    }
+
+    function renderPlanner() {
+        const planner = document.getElementById('week-planner');
+        if (!planner || !plannerDays.length) return;
+        planner.innerHTML = '';
+        const now = Date.now();
+        plannerDays.forEach(({ dateKey, data }) => {
+            const { state } = dateState(dateKey, now);
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = `plan-day ${state}` + (dateKey === wordDateInput.value ? ' selected' : '');
+            cell.dataset.date = dateKey;
+
+            const top = document.createElement('div');
+            top.className = 'pd-date';
+            top.textContent = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+            const word = document.createElement('div');
+            word.className = 'pd-word' + (data && data.word ? '' : ' auto');
+            word.textContent = (data && data.word) || TeluguWordList.getWordOfDay(dateKey);
+            word.title = data && data.word ? 'Scheduled' : 'Automatic word';
+            const info = document.createElement('div');
+            info.className = 'pd-state';
+            const icon = state === 'upcoming' ? '✏️' : state === 'live' ? '⚠️ live' : '🔒';
+            info.textContent = `${icon} ${data && data.hint ? '💡' : 'no hint'}`;
+
+            cell.append(top, word, info);
+            cell.addEventListener('click', () => {
+                wordDateInput.value = dateKey;
+                loadSelectedEntry();
+                wordDateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            planner.appendChild(cell);
+        });
+    }
+
     function renderDateLabel() {
         const label = document.getElementById('date-relative');
         if (!wordDateInput.value) { label.textContent = ''; return; }
         const { days, text } = describeDate(wordDateInput.value);
-        label.textContent = days < 0 ? `${text} (past date: players won't see this)` : text;
-        label.style.color = days === 0 ? '#2e7d32' : days < 0 ? '#c0392b' : '#5B2DAA';
+        label.textContent = text;
+        label.style.color = days === 0 ? '#2e7d32' : days < 0 ? '#888' : '#5B2DAA';
         document.getElementById('date-today-button').classList.toggle('active', days === 0);
         document.getElementById('date-tomorrow-button').classList.toggle('active', days === 1);
+        renderDateTiming();
+        renderPlanner();
     }
 
     // Prefill the form with whatever is already saved for the chosen date
@@ -240,9 +428,11 @@
         if (!dateKey) return;
 
         entryStatus.textContent = 'Checking this date...';
+        selectedEntryData = undefined;
         try {
             const doc = await dailyDoc(dateKey).get();
             const data = doc.exists ? doc.data() : null;
+            selectedEntryData = data;
             newWordInput.value = (data && data.word) || '';
             hintInput.value = (data && data.hint) || '';
             alsoAcceptInput.value = (data && Array.isArray(data.alsoAccept)) ? data.alsoAccept.join(', ') : '';
@@ -343,17 +533,33 @@
             }
         }
 
+        // Changing the answer while people are playing it
+        if (dateState(dateKey).state === 'live') {
+            const before = (selectedEntryData && selectedEntryData.word) || TeluguWordList.getWordOfDay(dateKey);
+            if (answer !== before) {
+                const proceed = confirm(`${describeDate(dateKey).text} is live right now with the answer "${before}".\n\n` +
+                    `Players who already started keep "${before}". Only people who haven't played yet get "${answer}", ` +
+                    `so friends may end up with different words today.\n\nChange it anyway?`);
+                if (!proceed) {
+                    showMessage(wordMessage, 'Not saved. The live word stays as it was.', true);
+                    return;
+                }
+            }
+        }
+
         showMessage(wordMessage, 'Saving...', false);
         try {
             await dailyDoc(dateKey).set(entry);
             const when = describeDate(dateKey);
-            const timing = when.days === 0 ? 'Players see it now (they may need to refresh the game).'
-                : when.days > 0 ? `Players will see it on that day, not before.`
-                : `That date has already passed, so players won't see it.`;
-            showMessage(wordMessage, `✅ ${summary}${hint ? ' with hint' : ''} saved for ${when.text}. ${timing}`, when.days < 0);
+            const { state, win } = dateState(dateKey);
+            const timing = state === 'live' ? 'It is live now: players see it when they open or refresh the game.'
+                : state === 'upcoming' ? `Players get it from ${formatBoth(win.start)}, not before.`
+                : `That date has finished everywhere, so players won't see it.`;
+            showMessage(wordMessage, `✅ ${summary}${hint ? ' with hint' : ''} saved for ${when.text}. ${timing}`, state === 'done');
             loadCurrentWord();
             loadSelectedEntry({ keepMessage: true });
             loadWordHistory();
+            loadPlanner();
         } catch (error) {
             console.error('Error saving daily word:', error);
             showMessage(wordMessage, describeError(error), true);
@@ -371,6 +577,7 @@
             loadCurrentWord();
             loadSelectedEntry({ keepMessage: true });
             loadWordHistory();
+            loadPlanner();
         } catch (error) {
             showMessage(wordMessage, describeError(error), true);
         }

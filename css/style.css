@@ -1131,3 +1131,71 @@ body {
         --tile-size: 40px;
     }
 }
+
+/* Yesterday's answer, shown once to returning players */
+.yesterday-card {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translate(-50%, -12px);
+    width: min(340px, calc(100vw - 32px));
+    background: var(--color-background, #fff);
+    color: var(--color-text, #222);
+    border: 2px solid var(--color-brand);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    padding: 12px 40px 12px 16px;
+    z-index: 900;
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    text-align: center;
+}
+
+.yesterday-card.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.yesterday-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: 0.02em;
+}
+
+.yesterday-word {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.yesterday-hint,
+.yesterday-extra,
+.yesterday-outcome {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 2px;
+}
+
+.yesterday-extra {
+    opacity: 0.75;
+}
+
+.yesterday-outcome {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+.yesterday-close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
