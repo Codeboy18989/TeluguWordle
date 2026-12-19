@@ -49,6 +49,9 @@
             </div>
         </header>
 
+        <!-- Hint ladder (opened with 💡) -->
+        <div id="hint-panel" class="hint-panel hidden" role="dialog" aria-label="Clues"></div>
+
         <main>
             <!-- Game board - 6 rows with 5 tiles each for guesses -->
             <div id="game-board">
@@ -80,57 +83,51 @@
             </div>
         </div>
 
-        <!-- Help modal -->
+        <!-- Help modal: the bare essentials, an example, and how to type -->
         <div id="help-modal" class="modal hidden">
+            <div class="modal-content how-to">
+                <span class="close-button" aria-label="Close">&times;</span>
+                <h2>ఎలా ఆడాలి <small>How to play</small></h2>
+
+                <p class="howto-line">ఈరోజు తెలుగు పదాన్ని <strong>6</strong> ప్రయత్నాల్లో ఊహించండి.<br>
+                <em>Guess today's Telugu word in 6 tries.</em></p>
+                <p class="howto-legend">
+                    <span><span class="swatch correct"></span>సరైన చోటు <em>right spot</em></span>
+                    <span><span class="swatch present"></span>పదంలో ఉంది / గుర్తు వేరు <em>in the word, or a different vowel sign</em></span>
+                    <span><span class="swatch absent"></span>లేదు <em>not in the word</em></span>
+                </p>
+
+                <!-- Looping example: తలుపు then తెలుగు (filled in by onboarding.js) -->
+                <div id="howto-demo" class="howto-demo" aria-label="Example: guessing తలుపు, then తెలుగు"></div>
+
+                <h3 class="level-heading">ఎలా టైప్ చేస్తారు? <small>How will you type?</small></h3>
+                <div class="level-picker" data-level-picker></div>
+
+                <details class="more-rules">
+                    <summary>మరిన్ని వివరాలు (More details)</summary>
+                    <ul>
+                        <li>పదాలు 2-5 అక్షరాల పొడవు. ప్రతిరోజూ అందరికీ ఒకే పదం.<br>
+                        <em>Words are 2-5 Telugu letters long. Everyone gets the same word each day.</em></li>
+                        <li>పసుపు అంటే: అదే హల్లు, వేరే గుర్తు (కా బదులు కి) లేదా వేరే యుక్తం (క్క బదులు క్త), లేదా అక్షరం వేరే చోట ఉంది.<br>
+                        <em>Yellow means: same consonant with a different vowel sign (కి for కా) or conjunct (క్త for క్క), or the letter is elsewhere in the word.</em></li>
+                        <li>నిఘంటువులో లేని పదానికి కూడా రంగులు చూపిస్తాం.<br>
+                        <em>Words not in the dictionary still show their colours.</em></li>
+                        <li>💡 సూచనలు ఒక్కొక్కటిగా: ఆనాటి సూచన, 3 ప్రయత్నాల తర్వాత మొదటి అక్షరం, 5 తర్వాత గుర్తులు లేని అక్షరాలు.<br>
+                        <em>💡 clues unlock one at a time: the day's clue, then the first letter after 3 guesses, then the letters without vowel signs after 5.</em></li>
+                        <li>English letters: aa/ee/oo = దీర్ఘం (ా ీ ూ), T D N L = ట డ ణ ళ, sh = శ. దగ్గరి పదం దొరికితే మేమే సరిచేస్తాం.<br>
+                        <em>English letters: aa/ee/oo for long vowels, capital T D N L for ట డ ణ ళ, sh for శ. If you're close to a real word, we'll match it for you.</em></li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+
+        <!-- Settings modal -->
+        <div id="settings-modal" class="modal hidden">
             <div class="modal-content">
-                <span class="close-button">&times;</span>
-                <h2>ఆట ఎలా ఆడాలి (How to Play)</h2>
-
-                <h3>ఆట లక్ష్యం (Game Objective)</h3>
-                <p>6 ప్రయత్నాలలో తెలుగు పదాన్ని ఊహించండి. పదం 2-5 అక్షర విభాగాల పొడవు ఉంటుంది.</p>
-                <p><em>Guess the Telugu word in 6 tries. Words are 2-5 Telugu units long.</em></p>
-                <p>ప్రతిరోజూ ఒక కొత్త పదం - అందరికీ ఒకటే. 💡 బటన్ నొక్కితే ఆనాటి సూచన కనిపిస్తుంది.</p>
-                <p><em>A new word every day, the same for everyone. Tap 💡 to see the day's hint (when there is one).</em></p>
-
-                <h3>ఎలా ఆడాలి (How to Play)</h3>
-                <ul>
-                    <li><strong>అన్ని బాక్సులు పూరించండి</strong> - సబ్మిట్ చేయడానికి ముందు అన్ని అక్షరాలను నింపాలి.<br>
-                    <em>Fill all boxes - You must fill every box before submitting.</em></li>
-
-                    <li><strong>చెల్లుబాటు పదం</strong> - మీ ఊహ తప్పనిసరిగా నిఘంటువులో ఉండాలి.<br>
-                    <em>Valid word - Your guess must be in the dictionary.</em></li>
-
-                    <li><strong>కీబోర్డ్</strong> - స్క్రీన్ కీబోర్డ్ ఉపయోగించి అక్షరాలు టైప్ చేయండి.<br>
-                    <em>Keyboard - Use the on-screen keyboard to type letters.</em></li>
-                </ul>
-
-                <h3>రంగుల అర్థాలు (Color Meanings)</h3>
-                <p>ప్రతి ఊహ తర్వాత, అక్షరాల రంగులు మారతాయి:</p>
-                <p><em>After each guess, tile colors change to show how close you were:</em></p>
-
-                <ul>
-                    <li><span class="example correct">హరితం (GREEN)</span> - సరైన అక్షరం సరైన స్థానంలో<br>
-                    <em>Correct character in the correct position - exact match!</em></li>
-
-                    <li><span class="example present">పసుపు (YELLOW)</span> - మూడు అర్థాలు:<br>
-                    <em>Yellow has three meanings:</em>
-                        <ul style="margin-top: 5px;">
-                            <li>అదే హల్లు, వేరే అచ్చుకారం (ఉదా: కా స్థానంలో కి)<br>
-                            <em>Same consonant, different vowel sign (e.g., కి instead of కా)</em></li>
-                            <li>అదే హల్లు, వేరే యుక్తం (ఉదా: క్క స్థానంలో క్త)<br>
-                            <em>Same base consonant, different conjunct (e.g., క్త instead of క్క)</em></li>
-                            <li>సరైన అక్షరం వేరే స్థానంలో<br>
-                            <em>Correct character exists elsewhere in the word</em></li>
-                        </ul>
-                    </li>
-
-                    <li><span class="example absent">బూడిద (GRAY)</span> - పదంలో లేని అక్షరం<br>
-                    <em>Character not in the word at all</em></li>
-                </ul>
-
-                <h3>చిట్కా (Tip)</h3>
-                <p>పసుపు రంగు తెలుగు భాషకు ప్రత్యేకమైన సూచన ఇస్తుంది - సరైన హల్లు కానీ తప్పు అచ్చుకారం లేదా యుక్తం ఉంటే, మీరు దగ్గరగా ఉన్నారు!</p>
-                <p><em>Yellow gives Telugu-specific hints - if you have the right consonant but wrong vowel sign or conjunct, you're very close!</em></p>
+                <span class="close-button" aria-label="Close">&times;</span>
+                <h2>సెట్టింగ్స్ <small>Settings</small></h2>
+                <h3 class="level-heading">ఎలా టైప్ చేస్తారు? <small>How will you type?</small></h3>
+                <div class="level-picker" data-level-picker></div>
             </div>
         </div>
 
@@ -145,13 +142,6 @@
             </div>
         </div>
     </div>
-    <button id="debug-reset"
-        style="position:fixed; top:70px; left:10px; z-index:999;
-               background:#e74c3c; color:white; padding:6px 10px; border-radius:5px;
-               font-size:11px; opacity:0.8; border:none; cursor:pointer;">
-    Reset
-    </button>
-
     <!-- Scripts -->
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -167,14 +157,10 @@
     <script src="js/daily-challenge.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/keyboard.js"></script>
+    <script src="js/transliterate.js"></script>
+    <script src="js/learner-input.js"></script>
     <script src="js/game.js"></script>
+    <script src="js/onboarding.js"></script>
     <script src="js/main.js"></script>
-    <script>
-        document.getElementById('debug-reset').addEventListener('click', function() {
-            console.log('Resetting game state...');
-            localStorage.removeItem('telugu_wordle_game_state');
-            window.location.reload();
-        });
-    </script>
 </body>
 </html>

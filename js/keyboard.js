@@ -161,12 +161,14 @@ const TeluguKeyboard = (function() {
         backspaceKey.setAttribute('aria-label', 'Backspace');
         functionRow.appendChild(backspaceKey);
         
-        // Space key
-        const spaceKey = document.createElement('button');
-        spaceKey.className = 'key extra-wide';
-        spaceKey.dataset.char = ' ';
-        spaceKey.textContent = 'Space';
-        functionRow.appendChild(spaceKey);
+        // Switch to typing in English letters (Learner level). This used to be
+        // a Space key, but answers are single words so it had no use.
+        const levelKey = document.createElement('button');
+        levelKey.className = 'key extra-wide level-key';
+        levelKey.dataset.action = 'switch-level';
+        levelKey.title = 'Type in English letters instead';
+        levelKey.textContent = 'ABC English';
+        functionRow.appendChild(levelKey);
         
         // Enter key
         const enterKey = document.createElement('button');
@@ -219,6 +221,10 @@ const TeluguKeyboard = (function() {
             if (target.dataset.char) {
                 console.log('Character key pressed:', target.dataset.char);
                 keyHandler(target.dataset.char);
+            }
+            // Switch typing level (handled by onboarding.js)
+            else if (target.dataset.action === 'switch-level') {
+                document.dispatchEvent(new CustomEvent('wordulu:switch-level', { detail: 'learner' }));
             }
             // Handle function keys
             else if (target.dataset.action) {

@@ -820,3 +820,314 @@ body {
         gap: 3px;
     }
 }
+
+/* ------------------------------------------------------------------
+   Hint ladder panel (opened with the 💡 button)
+   ------------------------------------------------------------------ */
+.hint-panel {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 32px));
+    background: var(--color-background);
+    border: 1px solid var(--color-tile-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    padding: 12px 14px;
+    z-index: 1001;
+}
+
+.hint-panel.hidden {
+    display: none;
+}
+
+.hint-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.hint-panel-close {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #888;
+}
+
+.hint-ladder {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: rung;
+}
+
+.hint-ladder li {
+    counter-increment: rung;
+    position: relative;
+    padding: 8px 0 8px 34px;
+    border-top: 1px solid #eee;
+}
+
+.hint-ladder li::before {
+    content: counter(rung);
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    background: #eee;
+    color: #777;
+}
+
+.hint-ladder li.opened::before {
+    background: var(--color-correct);
+    color: white;
+}
+
+.hint-ladder li.ready::before {
+    background: #e67e22;
+    color: white;
+}
+
+.hint-rung-label {
+    font-size: 12px;
+    color: #666;
+}
+
+.hint-rung-body {
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.hint-ladder li.locked .hint-rung-body {
+    font-size: 13px;
+    font-weight: 500;
+    color: #999;
+}
+
+.hint-rung-body button {
+    background: #e67e22;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hint-panel-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #888;
+}
+
+/* ------------------------------------------------------------------
+   How to play: two lines, a looping example, and how to type
+   ------------------------------------------------------------------ */
+.modal-content h2 small,
+.level-heading small {
+    font-size: 0.65em;
+    font-weight: 500;
+    color: #777;
+}
+
+#help-modal.modal .how-to h2 {
+    margin: 0 0 10px;
+}
+
+.howto-line {
+    font-size: 17px;
+    line-height: 1.5;
+    margin: 0 0 8px;
+}
+
+.howto-line em,
+.howto-legend em,
+.demo-caption em {
+    color: #666;
+    font-size: 0.85em;
+}
+
+.howto-legend {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.howto-legend > span {
+    display: block;
+}
+
+.swatch {
+    display: inline-block;
+    vertical-align: -3px;
+    margin-right: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.swatch.correct { background: var(--color-correct); }
+.swatch.present { background: var(--color-present); }
+.swatch.absent { background: var(--color-absent); }
+
+.howto-demo {
+    --tile-size: 46px;
+    background: #f6f4fb;
+    border-radius: 10px;
+    padding: 12px 10px 6px;
+    margin-bottom: 14px;
+}
+
+.demo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.howto-demo .row {
+    display: flex;
+    gap: 5px;
+}
+
+/* In Learner level, show the English letters being typed */
+.demo-latin {
+    display: none;
+    width: 64px;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    color: #555;
+}
+
+.howto-demo.show-latin .demo-latin {
+    display: inline-block;
+}
+
+.howto-demo.show-latin .demo-row {
+    margin-left: -74px;
+}
+
+@keyframes demo-pop {
+    0% { transform: scale(0.85); }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+.howto-demo .tile.pop:not(.reveal) {
+    animation: demo-pop 0.15s ease;
+}
+
+.demo-caption {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 2.8em;
+    margin: 4px 0 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.demo-caption.visible {
+    opacity: 1;
+}
+
+.level-heading {
+    margin: 4px 0 8px;
+    font-size: 16px;
+}
+
+.level-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.level-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    padding: 10px;
+    border: 2px solid var(--color-tile-border);
+    border-radius: 10px;
+    background: var(--color-background);
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.level-option:hover {
+    border-color: #b9a6e0;
+}
+
+.level-option.selected {
+    border-color: var(--color-brand);
+    background: #f3eefc;
+}
+
+.level-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--color-brand);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.level-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.level-text strong {
+    font-size: 15px;
+}
+
+.level-text em {
+    font-size: 12px;
+    color: #666;
+    font-style: normal;
+}
+
+.more-rules summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-brand);
+    padding: 4px 0;
+}
+
+.more-rules ul {
+    padding-left: 0;
+    font-size: 14px;
+}
+
+@media (max-width: 420px) {
+    .level-picker {
+        grid-template-columns: 1fr;
+    }
+    .howto-demo {
+        --tile-size: 40px;
+    }
+}

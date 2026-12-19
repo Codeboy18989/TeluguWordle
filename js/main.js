@@ -22,6 +22,14 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Initialize the game
     TeluguWordle.init(todaysPuzzle);
 
+    // Learner level: type in English letters (amma -> అమ్మ)
+    LearnerInput.init(document.getElementById('keyboard-container'), {
+        onSwitchLevel: level => Onboarding.setLevel(level)
+    });
+
+    // Typing levels, the how-to (first visit and ? button) and settings
+    Onboarding.init();
+
     // Add event listeners for physical keyboard input
     document.addEventListener('keydown', handlePhysicalKeyboard);
 
@@ -80,12 +88,25 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Handle physical keyboard input
     function handlePhysicalKeyboard(event) {
-        // Ignore if focused on an input element
-        if (document.activeElement.tagName === 'INPUT') {
+        // Ignore if focused on an input element, or a shortcut like Ctrl+R
+        if (document.activeElement.tagName === 'INPUT' || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        // Don't type into the game behind an open window (how-to, results...)
+        if (document.querySelector('.modal.show')) {
             return;
         }
         
         const key = event.key;
+
+        // Learner level: English letters become Telugu
+        if (Onboarding.getLevel() === 'learner') {
+            if (key === 'Enter' || key === 'Backspace' || /^[a-zA-Z]$/.test(key)) {
+                LearnerInput.handleKey(key === 'Enter' ? 'enter' : key === 'Backspace' ? 'backspace' : key);
+                event.preventDefault();
+            }
+            return;
+        }
         
         // Handle Enter key
         if (key === 'Enter') {
