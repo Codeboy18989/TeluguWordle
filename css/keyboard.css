@@ -484,3 +484,115 @@ body.level-learner .learner-keyboard {
 .learner-keyboard.shifted.is-empty .lp-arrow {
     display: none;
 }
+
+/* ------------------------------------------------------------------
+   "My phone's keyboard": a text box above the phone's own keyboard
+   ------------------------------------------------------------------ */
+.phone-input {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 4px 0 2px;
+}
+
+body.level-phone #keyboard-container .keyboard,
+body.level-phone .learner-keyboard {
+    display: none;
+}
+
+body.level-phone .phone-input {
+    display: flex;
+}
+
+/* No on-screen keyboard to hide in this level */
+body.level-phone .combination-panel {
+    display: none !important;
+}
+
+.phone-form {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+}
+
+.phone-field {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+    border: 2px solid var(--color-brand);
+    border-radius: 10px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 20px; /* 16px+ stops iOS zooming in on focus */
+    font-weight: 600;
+}
+
+.phone-field:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(91, 45, 170, 0.2);
+}
+
+.phone-field::placeholder {
+    font-size: 15px;
+    font-weight: 400;
+    color: #999;
+}
+
+.key.phone-enter {
+    flex: 0 0 auto;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 0.95rem;
+}
+
+.phone-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 26px;
+}
+
+.phone-preview {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.pp-telugu {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-brand);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pp-note {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-correct);
+}
+
+.phone-input.is-empty .pp-note {
+    color: #888;
+    font-weight: 500;
+}
+
+.phone-input.too-long .pp-note {
+    color: #c0392b;
+}
+
+.phone-input.flash .phone-field {
+    animation: learner-flash 0.4s ease;
+}
+
+/* While the phone keyboard is open, give the board every pixel */
+body.phone-typing header {
+    display: none;
+}

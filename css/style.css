@@ -1117,6 +1117,10 @@ body {
     color: inherit;
 }
 
+.level-option:last-child:nth-child(odd) {
+    grid-column: 1 / -1; /* a third option gets the full row */
+}
+
 .level-option:hover {
     border-color: #b9a6e0;
 }
