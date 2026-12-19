@@ -224,7 +224,7 @@ const TeluguWordList = (function() {
 
         // Places & Buildings (Expanded)
         'ఇల్లు', // House
-        'గదि', // Room
+        'గది', // Room
         'వంటగది', // Kitchen
         'స్నానాల', // Bathroom
         'పడక', // Bedroom
@@ -876,6 +876,15 @@ const TeluguWordList = (function() {
 
         // Use absolute value and modulo to get index
         const index = Math.abs(hash) % targetWordList.length;
+
+        // A few list words are 1 letter (టీ, నా ...) and don't fit the 2-5
+        // tile grid; skip ahead to the next word that does. Skipping (rather
+        // than deleting them) keeps every other day's word unchanged.
+        for (let step = 0; step < targetWordList.length; step++) {
+            const word = targetWordList[(index + step) % targetWordList.length];
+            const letters = TeluguUtils.splitTeluguWord(word).length;
+            if (letters >= 2 && letters <= 5) return word;
+        }
         return targetWordList[index];
     }
 

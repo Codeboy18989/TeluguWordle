@@ -100,6 +100,16 @@ The application can be deployed on any static web hosting service:
 2. Ensure proper MIME types are configured for UTF-8 encoding
 3. For better offline capabilities, consider setting up a service worker
 
+## Checking words and letters
+
+Run this after changing the word lists or the Telugu letter code:
+
+```bash
+node tests/check-words.js
+```
+
+It checks that every word uses only Telugu characters, that every daily answer splits into 2-5 whole letters (no tile that is just a ్), that the letter splitter agrees with the Unicode rules, and that English-letter typing still gives the right Telugu.
+
 ## Telugu Word List Management
 
 The game comes with a pre-built set of Telugu words. To modify or extend the word list:

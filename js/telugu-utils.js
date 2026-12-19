@@ -175,97 +175,81 @@ const TeluguUtils = (function() {
         return combinations;
     }
 
-    // Split a Telugu word into its constituent parts for game logic
+    // ------------------------------------------------------------------
+    // Splitting a word into letters (aksharas), one per tile
+    //
+    // Follows the Unicode rule for Telugu letter clusters (the same one
+    // modern browsers use, Unicode 15.1+): a letter is a vowel, or one or
+    // more consonants joined by pollu (్), plus any vowel sign and ం ః ఁ.
+    //   పుస్తకాలు -> పు|స్త|కా|లు     రాష్ట్రం -> రా|ష్ట్రం
+    //   పేపర్ -> పే|ప|ర్ (a final pollu stays with its consonant)
+    // We use our own code rather than the browser's, so every phone splits
+    // a word the same way (older browsers split conjuncts apart, which
+    // would give players different grids for the same word).
+    // ------------------------------------------------------------------
+    const VIRAMA = '\u0C4D';
+    const ZWJ = '\u200D';
+    const ZWNJ = '\u200C';
+
+    function isConsonantChar(ch) {
+        const cp = ch.codePointAt(0);
+        return (cp >= 0x0C15 && cp <= 0x0C39) || (cp >= 0x0C58 && cp <= 0x0C5A) || cp === 0x0C5D;
+    }
+
+    // Marks that attach to the letter before them: ఀ ఁ ం ః ఄ, nukta,
+    // vowel signs, length marks, vocalic l/ll signs
+    function isCombiningMark(ch) {
+        const cp = ch.codePointAt(0);
+        return (cp >= 0x0C00 && cp <= 0x0C04) || cp === 0x0C3C ||
+            (cp >= 0x0C3E && cp <= 0x0C4C) || cp === 0x0C55 || cp === 0x0C56 ||
+            cp === 0x0C62 || cp === 0x0C63;
+    }
+
     function splitTeluguWord(word) {
         const parts = [];
-        let i = 0;
-        
-        // If word is empty or null, return empty array
-        if (!word || word.length === 0) {
-            return parts;
-        }
-        
-        console.log('Splitting word:', word, 'length:', word.length);
-        
-        while (i < word.length) {
-            // Check for consonant-vowel combinations with anusvara or visarga
-            if (i < word.length - 2 && 
-                isConsonant(word[i]) && 
-                isVowelDiacritic(word[i+1]) && 
-                (word[i+2] === 'ం' || word[i+2] === 'ః')) {
-                parts.push(word.substring(i, i+3));
-                console.log('  Found consonant-vowel with anusvara/visarga:', word.substring(i, i+3));
-                i += 3;
-            }
-            // Check for consonant with anusvara or visarga (without vowel modifier)
-            else if (i < word.length - 1 && 
-                     isConsonant(word[i]) && 
-                     (word[i+1] === 'ం' || word[i+1] === 'ః')) {
-                parts.push(word.substring(i, i+2));
-                console.log('  Found consonant with anusvara/visarga:', word.substring(i, i+2));
-                i += 2;
-            }
-            // Check for vowel with anusvara or visarga
-            else if (i < word.length - 1 && 
-                     isVowel(word[i]) && 
-                     (word[i+1] === 'ం' || word[i+1] === 'ః')) {
-                parts.push(word.substring(i, i+2));
-                console.log('  Found vowel with anusvara/visarga:', word.substring(i, i+2));
-                i += 2;
-            }
-            // Check for consonant-vowel combinations
-            else if (i < word.length - 1 && isConsonant(word[i]) && isVowelDiacritic(word[i+1])) {
-                parts.push(word.substring(i, i+2));
-                console.log('  Found consonant-vowel:', word.substring(i, i+2));
-                i += 2;
-            }
-            // Check for consonant-virama-consonant (conjuncts)
-            else if (i < word.length - 2 && isConsonant(word[i]) && isVirama(word[i+1]) && isConsonant(word[i+2])) {
-                // Handle special cases for conjuncts with ZWJ or ZWNJ
-                if (i < word.length - 3 && (word[i+2] === '\u200C' || word[i+2] === '\u200D')) {
-                    parts.push(word.substring(i, i+4));
-                    console.log('  Found conjunct with ZWJ/ZWNJ:', word.substring(i, i+4));
-                    i += 4;
+        if (!word) return parts;
+
+        let current = '';
+        let joinNext = false; // the last mark was pollu, so a consonant joins this letter
+
+        for (const ch of word) {
+            if (isConsonantChar(ch)) {
+                if (current && joinNext) {
+                    current += ch;
                 } else {
-                    // Treat entire conjunct as a single unit
-                    let conjunctEnd = i + 3;
-                    
-                    // Look ahead for additional consonants in the conjunct
-                    while (conjunctEnd < word.length - 1 && 
-                          isVirama(word[conjunctEnd-1]) && 
-                          isConsonant(word[conjunctEnd])) {
-                        conjunctEnd++;
-                    }
-                    
-                    // Check if there's a vowel diacritic after the conjunct
-                    if (conjunctEnd < word.length && isVowelDiacritic(word[conjunctEnd])) {
-                        conjunctEnd++;
-                    }
-                    
-                    // Check if there's an anusvara or visarga after the conjunct+vowel
-                    if (conjunctEnd < word.length && 
-                        (word[conjunctEnd] === 'ం' || word[conjunctEnd] === 'ః')) {
-                        conjunctEnd++;
-                    }
-                    
-                    parts.push(word.substring(i, conjunctEnd));
-                    console.log('  Found complex conjunct:', word.substring(i, conjunctEnd));
-                    i = conjunctEnd;
+                    if (current) parts.push(current);
+                    current = ch;
                 }
-            }
-            // Single characters (vowels, consonants, or others)
-            else {
-                parts.push(word[i]);
-                console.log('  Found single char:', word[i], 
-                          isVowel(word[i]) ? '(vowel)' : 
-                          isConsonant(word[i]) ? '(consonant)' : 
-                          '(other)');
-                i++;
+                joinNext = false;
+            } else if (ch === VIRAMA) {
+                current += ch;
+                joinNext = current.length > 1;
+            } else if (ch === ZWJ) {
+                current += ch; // keeps a pending join (explicit half-form)
+            } else if (ch === ZWNJ) {
+                current += ch;
+                joinNext = false; // explicitly breaks the conjunct
+            } else if (isCombiningMark(ch)) {
+                current += ch;
+                joinNext = false;
+            } else {
+                // Independent vowel, digit, or anything else starts a new letter
+                if (current) parts.push(current);
+                current = ch;
+                joinNext = false;
             }
         }
-        
-        console.log('Split result:', parts, 'count:', parts.length);
+        if (current) parts.push(current);
         return parts;
+    }
+
+    /**
+     * Is this made only of Telugu letters? Catches look-alike characters
+     * from other scripts, e.g. the Hindi vowel sign ि (U+093F) in place of
+     * the Telugu ి (U+0C3F), which look the same but never match.
+     */
+    function isTeluguWord(word) {
+        return !!word && /^[\u0C00-\u0C7F\u200C\u200D]+$/.test(word);
     }
 
     // Compare two Telugu characters (or character combinations) for equality
@@ -357,6 +341,7 @@ const TeluguUtils = (function() {
         isVirama,
         normalizeTeluguText,
         splitTeluguWord,
+        isTeluguWord,
         compareTeluguChars,
         getAllTeluguChars,
         generateConsonantVowelCombinations,

@@ -318,7 +318,7 @@
             for (const raw of alsoAcceptRaw) {
                 const w = TeluguUtils.normalizeTeluguText(raw);
                 const units = TeluguUtils.splitTeluguWord(w).length;
-                if (!/[\u0C00-\u0C7F]/.test(w)) {
+                if (!TeluguUtils.isTeluguWord(w)) {
                     showMessage(wordMessage, `"${raw}" isn't Telugu text. Type extra answers in Telugu.`, true);
                     return;
                 }
@@ -537,6 +537,11 @@
         const normalizedWord = TeluguUtils.normalizeTeluguText(word);
 
         // Validate it's a Telugu word (2-5 units)
+        if (!TeluguUtils.isTeluguWord(normalizedWord)) {
+            messageDiv.textContent = `"${word}" has characters that aren't Telugu (often a look-alike from a Hindi keyboard). Retype it with a Telugu keyboard.`;
+            messageDiv.className = 'error-message';
+            return;
+        }
         const wordParts = TeluguUtils.splitTeluguWord(normalizedWord);
         if (wordParts.length < 2 || wordParts.length > 5) {
             messageDiv.textContent = `Word must be 2-5 Telugu units (found ${wordParts.length} units)`;
@@ -651,6 +656,11 @@
                 const errors = [];
 
                 words.forEach(word => {
+                    if (!TeluguUtils.isTeluguWord(word)) {
+                        errors.push(`"${word}" - has non-Telugu characters`);
+                        skippedCount++;
+                        return;
+                    }
                     // Validate word length
                     const wordParts = TeluguUtils.splitTeluguWord(word);
                     if (wordParts.length < 2 || wordParts.length > 5) {
@@ -720,6 +730,11 @@
             const errors = [];
 
             words.forEach(word => {
+                if (!TeluguUtils.isTeluguWord(word)) {
+                    errors.push(`"${word}" - has non-Telugu characters`);
+                    skippedCount++;
+                    return;
+                }
                 const wordParts = TeluguUtils.splitTeluguWord(word);
                 if (wordParts.length < 2 || wordParts.length > 5) {
                     errors.push(`"${word}" - invalid length (${wordParts.length} units)`);
