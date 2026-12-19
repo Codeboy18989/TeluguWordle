@@ -11,11 +11,16 @@
 const LearnerInput = (function() {
     const ROWS = [
         ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-        ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+        ['shift', 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
         ['enter', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'backspace']
     ];
 
+    // Shift gives capitals for the "hard" letters: T ట, D డ, N ణ, L ళ ...
+    // It applies to the next letter only, like a phone keyboard.
+    const SHIFT_NOTE = 'T ట · D డ · N ణ · L ళ · Sh ష · A ఆ';
+
     let buffer = '';
+    let shift = false;
     let element = null;
     let latinEl = null;
     let teluguEl = null;
@@ -54,6 +59,12 @@ const LearnerInput = (function() {
                 } else if (key === 'backspace') {
                     button.classList.add('wide', 'backspace');
                     button.setAttribute('aria-label', 'Backspace');
+                } else if (key === 'shift') {
+                    button.classList.add('shift-key');
+                    button.textContent = '⇧ ట';
+                    button.title = 'Capital letter for hard sounds: T ట, D డ, N ణ, L ళ';
+                    button.setAttribute('aria-label', 'Shift: capital letter');
+                    button.setAttribute('aria-pressed', 'false');
                 } else {
                     button.textContent = key;
                 }
@@ -82,6 +93,19 @@ const LearnerInput = (function() {
      * Handle one key: a letter (a-z, A-Z), 'enter' or 'backspace'.
      */
     function handleKey(key) {
+        if (key === 'shift') {
+            setShift(!shift);
+            render();
+            return;
+        }
+        // An on-screen letter after Shift becomes a capital
+        if (shift && /^[a-z]$/.test(key)) {
+            key = key.toUpperCase();
+        }
+        if (/^[a-zA-Z]$/.test(key) || key === 'enter') {
+            setShift(false);
+        }
+
         if (key === 'enter') {
             TeluguWordle.handleKeyInput('enter');
             return;
@@ -105,8 +129,31 @@ const LearnerInput = (function() {
         render();
     }
 
+    function setShift(on) {
+        shift = on;
+        if (!element) return;
+        element.classList.toggle('shifted', on);
+        element.querySelectorAll('.latin-key[data-latin]').forEach(button => {
+            const key = button.dataset.latin;
+            if (key === 'shift') {
+                button.setAttribute('aria-pressed', on ? 'true' : 'false');
+            } else if (key.length === 1) {
+                button.textContent = on ? key.toUpperCase() : key;
+            }
+        });
+    }
+
     function render() {
         if (!element) return;
+        if (shift) {
+            // Teach what the capitals do while Shift is on
+            const result = buffer ? match(buffer) : null;
+            latinEl.textContent = buffer;
+            teluguEl.textContent = result ? result.telugu : '';
+            noteEl.textContent = SHIFT_NOTE;
+            element.classList.toggle('is-empty', !buffer);
+            return;
+        }
         if (!buffer) {
             latinEl.textContent = 'amma';
             teluguEl.textContent = 'అమ్మ';
@@ -134,6 +181,7 @@ const LearnerInput = (function() {
     /** Forget what was typed (e.g. when switching typing level) */
     function reset() {
         buffer = '';
+        setShift(false);
         render();
     }
 

@@ -446,6 +446,22 @@ body.level-learner .learner-keyboard {
     font-weight: 700;
 }
 
+.latin-key.shift-key {
+    flex-grow: 1.3;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.learner-keyboard.shifted .shift-key {
+    background-color: var(--color-brand);
+    color: white;
+}
+
+.learner-keyboard.shifted .lp-note {
+    color: var(--color-brand);
+    font-weight: 600;
+}
+
 /* A letter that doesn't fit the word */
 @keyframes learner-flash {
     0%, 100% { transform: translateX(0); }
@@ -455,4 +471,9 @@ body.level-learner .learner-keyboard {
 
 .learner-keyboard.flash .learner-preview {
     animation: learner-flash 0.25s ease;
+}
+
+/* Shift on with nothing typed: just the cheat-sheet, no lone arrow */
+.learner-keyboard.shifted.is-empty .lp-arrow {
+    display: none;
 }
