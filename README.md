@@ -22,6 +22,7 @@ Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telu
 - **Short how-to**: two lines plus a looping example of a real puzzle solved in two guesses (తలుపు → తెలుగు). Shown on the first visit and from the ? button, with the full rules under "More details"
 - **Admin Panel** (`admin.html`): Google sign-in; only accounts in the Firestore `admins` collection can change words (enforced by `firestore.rules`). See `FIREBASE_SETUP.md`
   - **Plan ahead**: a 7-day strip shows each day's word, whether it has a hint, and whether it is ✏️ safe to edit, ⚠️ live (someone somewhere is playing it) or 🔒 finished. A banner names the next day to prepare and the deadline, in the admin's own time zone and India time (a date starts first in India, about 50 hours before it ends in the US). Changing the answer of a live day asks for confirmation
+- **Corner badge on yellow**: plain yellow means the letter is elsewhere in the word. Yellow with a small green corner badge means the consonant in that spot is right (the badge shows it) but the vowel sign or conjunct is different. The first time it appears, a tip explains it
 - **Yesterday's word**: returning players see yesterday's answer and clue once, on a card they can close
 - **Pollu key**: the Consonants and Conjuncts tabs have a ◌్ key, so conjuncts like ర్గ can be typed as ర + ్ + గ
 

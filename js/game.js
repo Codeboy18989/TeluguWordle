@@ -253,7 +253,7 @@ const TeluguWordle = (function() {
             const evaluation = evaluateGuess(guessString);
             for (let j = 0; j < evaluation.length; j++) {
                 if (j < tiles.length) {
-                    tiles[j].classList.add(evaluation[j].status);
+                    applyResult(tiles[j], evaluation[j]);
                     
                     // Update keyboard status
                     TeluguKeyboard.updateKeyStatus(guessParts[j], evaluation[j].status);
@@ -292,7 +292,35 @@ const TeluguWordle = (function() {
         tiles.forEach(tile => {
             tile.textContent = '';
             tile.className = 'tile';
+            delete tile.dataset.base;
         });
+    }
+
+    /**
+     * Colour a tile. A "partial" yellow (same consonant, different vowel sign
+     * or conjunct) also gets a green corner badge with that consonant.
+     */
+    function applyResult(tile, result) {
+        tile.classList.add(result.status);
+        if (result.partial) {
+            tile.classList.add('partial');
+            tile.dataset.base = result.partial;
+        }
+    }
+
+    // The first time a player sees the corner badge, say what it means
+    const PARTIAL_TIP_KEY = 'wordulu_partial_tip_seen';
+    function maybeExplainPartial(evaluation) {
+        const partial = evaluation.find(r => r.partial);
+        if (!partial) return false;
+        try {
+            if (localStorage.getItem(PARTIAL_TIP_KEY)) return false;
+            localStorage.setItem(PARTIAL_TIP_KEY, '1');
+        } catch (e) { return false; }
+        showNotification(`పసుపు + ఆకుపచ్చ మూల ${partial.partial}: హల్లు ${partial.partial} సరైనదే, గుణింతం లేదా వత్తు మార్చండి\n` +
+            `Yellow with a green ${partial.partial} corner: the consonant ${partial.partial} is right, change its vowel sign or conjunct`, 6000,
+            { below: state.gameBoard.querySelector(`.row[data-row="${state.currentRow - 1}"]`) });
+        return true;
     }
     
     /**
@@ -523,6 +551,9 @@ const TeluguWordle = (function() {
                 // Check if same base consonant but different vowel sign at THIS position
                 if (TeluguUtils.hasSameBaseConsonant(guessCopy[i], targetCopy[i])) {
                     results[i].status = 'present';
+                    // Shown as a green corner badge: this consonant is right,
+                    // the vowel sign or conjunct isn't
+                    results[i].partial = TeluguUtils.getBaseConsonant(targetCopy[i]);
                     console.log(`Telugu hint at position ${i}: ${guessCopy[i]} vs ${targetCopy[i]} (same base consonant)`);
                 }
             }
@@ -576,7 +607,7 @@ const TeluguWordle = (function() {
                     // After half the animation (when tile is flipped halfway), apply the status class
                     setTimeout(() => {
                         // Apply status class (correct, present, absent)
-                        tiles[i].classList.add(evaluation[i].status);
+                        applyResult(tiles[i], evaluation[i]);
                         
                         // Update keyboard status
                         TeluguKeyboard.updateKeyStatus(evaluation[i].letter, evaluation[i].status);
@@ -634,8 +665,10 @@ const TeluguWordle = (function() {
         // A new clue on the hint ladder just unlocked
         renderHint();
         const next = nextHint();
+        const explained = state.gameStatus === 'playing' && maybeExplainPartial(evaluation);
         if (state.gameStatus === 'playing' && next && next.after === state.guesses.length && next.after > 0) {
-            setTimeout(() => showNotification('💡 కొత్త సూచన సిద్ధం (A new clue is ready)'), 300);
+            // After the badge explanation, if that is showing
+            setTimeout(() => showNotification('💡 కొత్త సూచన సిద్ధం (A new clue is ready)'), explained ? 6400 : 300);
         }
         
         // Show game result if game is over
@@ -672,19 +705,23 @@ const TeluguWordle = (function() {
      * Show a notification to the player
      * @param {string} message - The message to display
      */
-    function showNotification(message) {
+    let notificationTimer = null;
+    function showNotification(message, duration = 2000, { below = null } = {}) {
         const notification = document.getElementById('notification');
+        clearTimeout(notificationTimer);
+        // Optionally sit just under an element (e.g. the row it talks about)
+        notification.style.top = below ? `${Math.round(below.getBoundingClientRect().bottom + 8)}px` : '';
         notification.textContent = message;
         notification.classList.remove('hidden');
         notification.classList.add('show');
         
-        // Hide after delay
-        setTimeout(() => {
+        // Hide after delay (a newer message restarts the timer)
+        notificationTimer = setTimeout(() => {
             notification.classList.remove('show');
-            setTimeout(() => {
+            notificationTimer = setTimeout(() => {
                 notification.classList.add('hidden');
             }, 300);
-        }, 2000);
+        }, duration);
     }
     
     /**

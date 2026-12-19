@@ -31,6 +31,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         onSwitchLevel: level => Onboarding.setLevel(level)
     });
 
+    // "My phone's keyboard" level: type with the phone's own keyboard
+    PhoneInput.init(document.getElementById('keyboard-container'), {
+        onSwitchLevel: level => Onboarding.setLevel(level)
+    });
+
     // Typing levels, the how-to (first visit and ? button) and settings
     Onboarding.init();
 
@@ -105,6 +110,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         const key = event.key;
+
+        // Phone-keyboard level: send typing to its text box
+        if (Onboarding.getLevel() === 'phone') {
+            if (key.length === 1 || key === 'Enter' || key === 'Backspace') PhoneInput.focus();
+            return;
+        }
 
         // Learner level: English letters become Telugu
         if (Onboarding.getLevel() === 'learner') {

@@ -368,6 +368,12 @@ main {
     text-align: center;
 }
 
+#notification {
+    white-space: pre-line;
+    max-width: min(420px, calc(100vw - 32px));
+    width: max-content;
+}
+
 #notification.show {
     opacity: 1;
 }
@@ -983,6 +989,45 @@ body {
 .swatch.correct { background: var(--color-correct); }
 .swatch.present { background: var(--color-present); }
 .swatch.absent { background: var(--color-absent); }
+
+/* Yellow with a green corner badge: right consonant, wrong vowel sign or
+   conjunct. The badge shows the consonant that is right. */
+.tile.partial::after {
+    content: attr(data-base);
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 40%;
+    height: 40%;
+    padding: 0 2px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-correct);
+    color: white;
+    border: 1.5px solid white;
+    border-radius: 0 0 0 8px;
+    font-size: calc(var(--tile-size) * 0.22);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.swatch.partial {
+    position: relative;
+    background: var(--color-present);
+}
+
+.swatch.partial::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--color-correct);
+    border-radius: 0 3px 0 4px;
+}
 
 .howto-demo {
     --tile-size: 46px;

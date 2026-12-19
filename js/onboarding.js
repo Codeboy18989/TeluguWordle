@@ -17,18 +17,31 @@ const Onboarding = (function() {
             icon: 'A',
             title: 'English letters',
             subtitle: 'Learner · amma → అమ్మ'
+        },
+        phone: {
+            icon: '📱',
+            title: 'నా ఫోన్ కీబోర్డ్',
+            subtitle: "My phone's keyboard · Telugu or English"
         }
     };
 
     // The example: today's word is తెలుగు. Guess 1 తలుపు (door), guess 2 తెలుగు.
     const DEMO = [
-        { latin: 'talupu', letters: ['త', 'లు', 'పు'], statuses: ['present', 'correct', 'absent'],
-          caption: 'త → తె: అదే అక్షరం, గుర్తు వేరు 🟨 · లు సరైన చోటు 🟩<br><em>Same letter, different vowel sign · right spot</em>' },
+        { latin: 'talupu', letters: ['త', 'లు', 'పు'], statuses: ['present', 'correct', 'absent'], partials: ['త', null, null],
+          caption: 'త: హల్లు సరైనది (మూలలో), గుర్తు వేరు · లు సరైన చోటు<br><em>Right consonant (in the corner), different vowel sign · right spot</em>' },
         { latin: 'telugu', letters: ['తె', 'లు', 'గు'], statuses: ['correct', 'correct', 'correct'],
           caption: '🎉 తెలుగు! రెండో ప్రయత్నంలో గెలిచారు<br><em>Solved in two tries</em>' }
     ];
 
     let demoRun = 0;
+
+    // Green corner badge on a "right consonant, wrong sign" tile
+    function setPartial(tile, row, j) {
+        const base = row.partials && row.partials[j];
+        if (!base) return;
+        tile.classList.add('partial');
+        tile.dataset.base = base;
+    }
 
     function getLevel() {
         const level = GameStorage.getSettings().inputLevel;
@@ -49,14 +62,18 @@ const Onboarding = (function() {
             // The half-typed row was typed the other way, so start it again
             TeluguWordle.setGuessText('');
             LearnerInput.reset();
+            PhoneInput.reset();
         }
         applyLevel();
+        // Open the phone keyboard straight away (needs this tap to allow it)
+        if (level === 'phone') PhoneInput.focus();
     }
 
     function applyLevel() {
         const level = getLevel();
         document.body.classList.toggle('level-learner', level === 'learner');
         document.body.classList.toggle('level-native', level === 'native');
+        document.body.classList.toggle('level-phone', level === 'phone');
         document.querySelectorAll('.level-option').forEach(option => {
             const selected = option.dataset.level === level;
             option.classList.toggle('selected', selected);
@@ -78,8 +95,8 @@ const Onboarding = (function() {
                     <span class="level-icon">${level.icon}</span>
                     <span class="level-text"><strong>${level.title}</strong><em>${level.subtitle}</em></span>`;
                 button.addEventListener('click', () => {
-                    setLevel(id);
                     closeModal(container.closest('.modal'));
+                    setLevel(id);
                 });
                 container.appendChild(button);
             }
@@ -135,6 +152,7 @@ const Onboarding = (function() {
             rowEl.querySelectorAll('.tile').forEach((tile, j) => {
                 tile.textContent = DEMO[i].letters[j];
                 tile.className = `tile filled ${DEMO[i].statuses[j]}`;
+                setPartial(tile, DEMO[i], j);
             });
         });
         container.querySelectorAll('.demo-caption').forEach(c => c.classList.add('visible'));
@@ -175,7 +193,7 @@ const Onboarding = (function() {
                 for (let j = 0; j < tiles.length && alive(); j++) {
                     tiles[j].classList.add('reveal');
                     const status = DEMO[i].statuses[j];
-                    setTimeout(() => tiles[j].classList.add(status), 150);
+                    setTimeout(() => { tiles[j].classList.add(status); setPartial(tiles[j], DEMO[i], j); }, 150);
                     await wait(260);
                 }
                 await wait(300);
