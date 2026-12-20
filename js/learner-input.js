@@ -39,11 +39,16 @@ const LearnerInput = (function() {
                 <span class="lp-telugu"></span>
                 <span class="lp-note"></span>
             </div>
-            <button type="button" class="level-switch" title="Use the Telugu keyboard">అ తెలుగు</button>`;
+            <div class="level-switches">
+                <button type="button" class="level-switch" data-switch-level="native" title="On-screen Telugu keyboard">అ తెలుగు</button>
+                <button type="button" class="level-switch" data-switch-level="phone" title="My phone's own keyboard">📱</button>
+            </div>`;
         latinEl = preview.querySelector('.lp-latin');
         teluguEl = preview.querySelector('.lp-telugu');
         noteEl = preview.querySelector('.lp-note');
-        preview.querySelector('.level-switch').addEventListener('click', () => onSwitchLevel && onSwitchLevel('native'));
+        preview.querySelectorAll('[data-switch-level]').forEach(button => {
+            button.addEventListener('click', () => onSwitchLevel && onSwitchLevel(button.dataset.switchLevel));
+        });
         element.appendChild(preview);
 
         ROWS.forEach(row => {

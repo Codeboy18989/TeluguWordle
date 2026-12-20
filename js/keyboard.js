@@ -161,13 +161,23 @@ const TeluguKeyboard = (function() {
         backspaceKey.setAttribute('aria-label', 'Backspace');
         functionRow.appendChild(backspaceKey);
         
-        // Switch to typing in English letters (Learner level). This used to be
-        // a Space key, but answers are single words so it had no use.
+        // Switch to the phone's own keyboard, or to English letters. These
+        // replace the Space key: answers are single words.
+        const phoneKey = document.createElement('button');
+        phoneKey.className = 'key level-key';
+        phoneKey.dataset.action = 'switch-level';
+        phoneKey.dataset.level = 'phone';
+        phoneKey.title = "Use my phone's keyboard";
+        phoneKey.setAttribute('aria-label', "Use my phone's keyboard");
+        phoneKey.textContent = '📱';
+        functionRow.appendChild(phoneKey);
+
         const levelKey = document.createElement('button');
-        levelKey.className = 'key extra-wide level-key';
+        levelKey.className = 'key wide level-key';
         levelKey.dataset.action = 'switch-level';
+        levelKey.dataset.level = 'learner';
         levelKey.title = 'Type in English letters instead';
-        levelKey.textContent = 'ABC English';
+        levelKey.textContent = 'ABC';
         functionRow.appendChild(levelKey);
         
         // Enter key
@@ -235,7 +245,7 @@ const TeluguKeyboard = (function() {
             }
             // Switch typing level (handled by onboarding.js)
             else if (target.dataset.action === 'switch-level') {
-                document.dispatchEvent(new CustomEvent('wordulu:switch-level', { detail: 'learner' }));
+                document.dispatchEvent(new CustomEvent('wordulu:switch-level', { detail: target.dataset.level || 'learner' }));
             }
             // Handle function keys
             else if (target.dataset.action) {

@@ -35,7 +35,10 @@ const PhoneInput = (function() {
                     <span class="pp-telugu"></span>
                     <span class="pp-note"></span>
                 </div>
-                <button type="button" class="level-switch" title="Use the on-screen Telugu keyboard">అ తెలుగు</button>
+                <div class="level-switches">
+                    <button type="button" class="level-switch" data-switch-level="native" title="On-screen Telugu keyboard">అ తెలుగు</button>
+                    <button type="button" class="level-switch" data-switch-level="learner" title="On-screen English letters (amma → అమ్మ)">ABC</button>
+                </div>
             </div>`;
 
         field = element.querySelector('.phone-field');
@@ -49,7 +52,9 @@ const PhoneInput = (function() {
         });
         // Keep the phone keyboard open when Enter is tapped
         element.querySelector('.phone-enter').addEventListener('pointerdown', event => event.preventDefault());
-        element.querySelector('.level-switch').addEventListener('click', () => onSwitchLevel && onSwitchLevel('native'));
+        element.querySelectorAll('[data-switch-level]').forEach(button => {
+            button.addEventListener('click', () => onSwitchLevel && onSwitchLevel(button.dataset.switchLevel));
+        });
 
         // Telugu keyboards compose letters before committing them; show the
         // tiles as they form, but only tidy the box once a letter is done
@@ -111,7 +116,7 @@ const PhoneInput = (function() {
         if (!value || !result || !result.telugu) {
             element.classList.add('is-empty');
             previewEl.textContent = '';
-            noteEl.textContent = `${length} అక్షరాలు · ${length} letters · తెలుగు or English`;
+            noteEl.textContent = `${length} అక్షరాలు · ${length} letters`;
             return;
         }
         element.classList.remove('is-empty');
