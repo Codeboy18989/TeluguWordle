@@ -7,7 +7,14 @@
  */
 
 const Onboarding = (function() {
+    // The phone's own keyboard comes first and is the default; the two
+    // on-screen keyboards are there for anyone who wants them
     const LEVELS = {
+        phone: {
+            icon: '📱',
+            title: 'నా ఫోన్ కీబోర్డ్',
+            subtitle: "My phone's keyboard · Telugu or English"
+        },
         native: {
             icon: 'అ',
             title: 'తెలుగు కీబోర్డ్',
@@ -17,11 +24,6 @@ const Onboarding = (function() {
             icon: 'A',
             title: 'English letters',
             subtitle: 'Learner · amma → అమ్మ'
-        },
-        phone: {
-            icon: '📱',
-            title: 'నా ఫోన్ కీబోర్డ్',
-            subtitle: "My phone's keyboard · Telugu or English"
         }
     };
 
@@ -45,7 +47,7 @@ const Onboarding = (function() {
 
     function getLevel() {
         const level = GameStorage.getSettings().inputLevel;
-        return LEVELS[level] ? level : 'native';
+        return LEVELS[level] ? level : 'phone';
     }
 
     function hasChosenLevel() {
@@ -210,7 +212,7 @@ const Onboarding = (function() {
         renderLevelPickers();
         applyLevel();
 
-        // The "ABC English" key on the Telugu keyboard
+        // The 📱 and ABC keys on the Telugu keyboard
         document.addEventListener('wordulu:switch-level', event => setLevel(event.detail));
 
         const helpButton = document.getElementById('help-button');
@@ -221,11 +223,11 @@ const Onboarding = (function() {
             settingsButton.addEventListener('click', () => openModal(document.getElementById('settings-modal')));
         }
 
-        // Closing the first how-to without choosing keeps the Telugu keyboard
+        // Closing the first how-to without choosing keeps the phone's keyboard
         const helpClose = document.querySelector('#help-modal .close-button');
         if (helpClose) {
             helpClose.addEventListener('click', () => {
-                if (!hasChosenLevel()) setLevel('native');
+                if (!hasChosenLevel()) setLevel('phone');
             });
         }
 
