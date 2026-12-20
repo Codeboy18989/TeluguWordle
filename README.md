@@ -17,10 +17,14 @@ Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telu
 - **Local Storage**: Game state and statistics are saved in browser storage
 - **Statistics Tracking**: Track games played, win percentage, and guess distribution
 - **Daily Challenge**: One word per day, the same for every player, changing at local midnight. The admin schedules words and optional hints in Firestore; if nothing is scheduled, a word is picked from the date so it's still shared. Streaks count consecutive days
-- **Typing levels**: *Native* uses the Telugu keyboard. *Learner* types in English letters (`amma` → అమ్మ, `samipam` → సమీపం). Capitals give the hard letters (T ట, D డ, N ణ, L ళ); on screen, tap ⇧ ట first. If a learner is close to a real word (vowel length, త/ట and so on), it is matched for them. Chosen on the first visit; change it with ⚙️, the ABC key, or the అ తెలుగు chip
+- **Typing levels**: *Native* uses the Telugu keyboard. *Learner* types in English letters (`amma` → అమ్మ, `samipam` → సమీపం). Capitals give the hard letters (T ట, D డ, N ణ, L ళ); on screen, tap ⇧ ట first. If a learner is close to a real word (vowel length, త/ట and so on), it is matched for them. *My phone's keyboard* puts a text box above the phone's own keyboard: Telugu typed with a Telugu keyboard (Gboard etc.) goes straight in, English letters are turned into Telugu, and the tiles show the word before Enter. The page shrinks to fit above the phone keyboard (`interactive-widget=resizes-content` on Android, a visualViewport fit on iOS). Chosen on the first visit; change it with ⚙️, the ABC key, or the అ తెలుగు chip
 - **Hint ladder (💡)**: clues unlock one at a time, only when asked for: the day's admin clue (if any), then the first letter after 3 guesses, then the letters without vowel signs after 5. Opened clues stay under the title, and the result screen shows how many were used
 - **Short how-to**: two lines plus a looping example of a real puzzle solved in two guesses (తలుపు → తెలుగు). Shown on the first visit and from the ? button, with the full rules under "More details"
 - **Admin Panel** (`admin.html`): Google sign-in; only accounts in the Firestore `admins` collection can change words (enforced by `firestore.rules`). See `FIREBASE_SETUP.md`
+  - **Plan ahead**: a 7-day strip shows each day's word, whether it has a hint, and whether it is ✏️ safe to edit, ⚠️ live (someone somewhere is playing it) or 🔒 finished. A banner names the next day to prepare and the deadline, in the admin's own time zone and India time (a date starts first in India, about 50 hours before it ends in the US). Changing the answer of a live day asks for confirmation
+- **Corner badge on yellow**: plain yellow means the letter is elsewhere in the word. Yellow with a small green corner badge means the consonant in that spot is right (the badge shows it) but the vowel sign or conjunct is different. The first time it appears, a tip explains it
+- **Yesterday's word**: returning players see yesterday's answer and clue once, on a card they can close
+- **Pollu key**: the Consonants and Conjuncts tabs have a ◌్ key, so conjuncts like ర్గ can be typed as ర + ్ + గ
 
 ## Technical Details
 
@@ -58,6 +62,8 @@ The application follows a modular design pattern with clear separation of concer
   - `keyboard.js`: Telugu virtual keyboard (Native level)
   - `transliterate.js`: English letters → Telugu, with forgiving dictionary matching
   - `learner-input.js`: English-letter keyboard and preview (Learner level)
+  - `phone-input.js`: Text box for the phone's own keyboard (My phone's keyboard level)
+  - `yesterday.js`: Yesterday's answer card for returning players
   - `onboarding.js`: Typing levels, the how-to with its example animation, settings
   - `game.js`: Core game logic
   - `main.js`: Application entry point
@@ -99,6 +105,16 @@ The application can be deployed on any static web hosting service:
 1. Upload all files to your web server
 2. Ensure proper MIME types are configured for UTF-8 encoding
 3. For better offline capabilities, consider setting up a service worker
+
+## Checking words and letters
+
+Run this after changing the word lists or the Telugu letter code:
+
+```bash
+node tests/check-words.js
+```
+
+It checks that every word uses only Telugu characters, that every daily answer splits into 2-5 whole letters (no tile that is just a ్), that the letter splitter agrees with the Unicode rules, and that English-letter typing still gives the right Telugu.
 
 ## Telugu Word List Management
 

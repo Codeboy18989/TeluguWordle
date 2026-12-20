@@ -46,6 +46,60 @@ const DailyChallenge = (function() {
         return new Date(Date.UTC(y, m - 1, d) - EARLIEST_TZ_OFFSET_HOURS * 60 * 60 * 1000);
     }
 
+    /** The date key for the day after the given key. */
+    function nextDateKey(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        return getDateKey(new Date(y, m - 1, d + 1));
+    }
+
+    // ------------------------------------------------------------------
+    // When is a day's word live? Each player gets the word for their own
+    // date, so a day lasts ~50 hours worldwide. These are the places the
+    // admin cares about; the first one to reach a date sets the deadline
+    // for scheduling it. Add e.g. 'Australia/Sydney' if players are there
+    // (it would make the deadline earlier).
+    // ------------------------------------------------------------------
+    const PLAYER_ZONES = [
+        { name: 'India', timeZone: 'Asia/Kolkata' },
+        { name: 'UK', timeZone: 'Europe/London' },
+        { name: 'US East', timeZone: 'America/New_York' },
+        { name: 'US West', timeZone: 'America/Los_Angeles' }
+    ];
+
+    // Offset (ms) of a time zone from UTC at a given instant
+    function zoneOffset(instant, timeZone) {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone, hourCycle: 'h23',
+            year: 'numeric', month: 'numeric', day: 'numeric',
+            hour: 'numeric', minute: 'numeric', second: 'numeric'
+        }).formatToParts(new Date(instant));
+        const get = type => Number(parts.find(p => p.type === type).value);
+        const asUTC = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+        return asUTC - Math.floor(instant / 1000) * 1000;
+    }
+
+    /** The instant a date begins (local midnight) in a time zone. */
+    function startOfDayIn(dateKey, timeZone) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const midnightUTC = Date.UTC(y, m - 1, d);
+        let instant = midnightUTC - zoneOffset(midnightUTC, timeZone);
+        // Second pass in case a daylight-saving change falls in between
+        instant = midnightUTC - zoneOffset(instant, timeZone);
+        return new Date(instant);
+    }
+
+    /**
+     * When a date's word is being played in PLAYER_ZONES.
+     * @returns {{start: Date, end: Date, firstZone: object, starts: Array}}
+     */
+    function liveWindow(dateKey) {
+        const next = nextDateKey(dateKey);
+        const starts = PLAYER_ZONES.map(zone => ({ zone, start: startOfDayIn(dateKey, zone.timeZone) }))
+            .sort((a, b) => a.start - b.start);
+        const end = new Date(Math.max(...PLAYER_ZONES.map(zone => startOfDayIn(next, zone.timeZone).getTime())));
+        return { start: starts[0].start, end, firstZone: starts[0].zone, starts };
+    }
+
     /** Milliseconds until the player's next local midnight. */
     function msUntilNextDay(now = new Date()) {
         const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -127,7 +181,11 @@ const DailyChallenge = (function() {
         COLLECTION,
         getDateKey,
         previousDateKey,
+        nextDateKey,
         revealAtFor,
+        PLAYER_ZONES,
+        startOfDayIn,
+        liveWindow,
         msUntilNextDay,
         fetchEntry,
         cleanAlsoAccept,

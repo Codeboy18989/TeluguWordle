@@ -181,6 +181,17 @@ const TeluguKeyboard = (function() {
         const sections = keyboardElement.querySelectorAll('.keyboard-section');
         sections.forEach(section => {
             const clonedRow = functionRow.cloneNode(true);
+            // Pollu (్) next to the consonants, so conjuncts like ర్గ can be
+            // built (ర + ్ + గ) without hunting for it on the Signs tab
+            if (section.dataset.section === 'consonants' || section.dataset.section === 'conjuncts') {
+                const polluKey = document.createElement('button');
+                polluKey.className = 'key pollu-key';
+                polluKey.dataset.char = '్';
+                polluKey.title = 'Pollu (్): joins two consonants, e.g. ర + ్ + గ = ర్గ';
+                polluKey.setAttribute('aria-label', 'Pollu (virama)');
+                polluKey.textContent = '◌్';
+                clonedRow.insertBefore(polluKey, clonedRow.children[1]);
+            }
             section.appendChild(clonedRow);
         });
     }

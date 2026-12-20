@@ -19,6 +19,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     const todaysPuzzle = await DailyChallenge.load();
     console.log(`📅 Puzzle for ${todaysPuzzle.date} (${todaysPuzzle.source})`);
 
+    // Read the saved game before today's game replaces it: it may be
+    // yesterday's, which the "yesterday's word" card uses
+    const previousGame = GameStorage.loadGameState();
+
     // Initialize the game
     TeluguWordle.init(todaysPuzzle);
 
@@ -27,8 +31,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         onSwitchLevel: level => Onboarding.setLevel(level)
     });
 
+    // "My phone's keyboard" level: type with the phone's own keyboard
+    PhoneInput.init(document.getElementById('keyboard-container'), {
+        onSwitchLevel: level => Onboarding.setLevel(level)
+    });
+
     // Typing levels, the how-to (first visit and ? button) and settings
     Onboarding.init();
+
+    // Returning players: show yesterday's answer once
+    Yesterday.show(previousGame).catch(error => console.warn('Yesterday card:', error));
 
     // Add event listeners for physical keyboard input
     document.addEventListener('keydown', handlePhysicalKeyboard);
@@ -98,6 +110,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         const key = event.key;
+
+        // Phone-keyboard level: send typing to its text box
+        if (Onboarding.getLevel() === 'phone') {
+            if (key.length === 1 || key === 'Enter' || key === 'Backspace') PhoneInput.focus();
+            return;
+        }
 
         // Learner level: English letters become Telugu
         if (Onboarding.getLevel() === 'learner') {

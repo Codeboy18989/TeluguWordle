@@ -2,7 +2,7 @@
 <html lang="te">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Wordulu">
@@ -93,7 +93,8 @@
                 <em>Guess today's Telugu word in 6 tries.</em></p>
                 <p class="howto-legend">
                     <span><span class="swatch correct"></span>సరైన చోటు <em>right spot</em></span>
-                    <span><span class="swatch present"></span>పదంలో ఉంది / గుర్తు వేరు <em>in the word, or a different vowel sign</em></span>
+                    <span><span class="swatch present"></span>పదంలో వేరే చోట ఉంది <em>in the word, another spot</em></span>
+                    <span><span class="swatch partial"></span>హల్లు సరైనది, గుర్తు/వత్తు వేరు <em>right consonant (in the corner), different vowel sign or conjunct</em></span>
                     <span><span class="swatch absent"></span>లేదు <em>not in the word</em></span>
                 </p>
 
@@ -108,14 +109,16 @@
                     <ul>
                         <li>పదాలు 2-5 అక్షరాల పొడవు. ప్రతిరోజూ అందరికీ ఒకే పదం.<br>
                         <em>Words are 2-5 Telugu letters long. Everyone gets the same word each day.</em></li>
-                        <li>పసుపు అంటే: అదే హల్లు, వేరే గుర్తు (కా బదులు కి) లేదా వేరే యుక్తం (క్క బదులు క్త), లేదా అక్షరం వేరే చోట ఉంది.<br>
-                        <em>Yellow means: same consonant with a different vowel sign (కి for కా) or conjunct (క్త for క్క), or the letter is elsewhere in the word.</em></li>
+                        <li>పసుపు మాత్రమే: ఈ అక్షరం పదంలో వేరే చోట ఉంది. పసుపు + ఆకుపచ్చ మూల: ఈ చోట హల్లు సరైనది (మూలలో చూపిస్తాం), కానీ గుర్తు (కా బదులు కి) లేదా వత్తు (క్క బదులు క్త) వేరు.<br>
+                        <em>Plain yellow: this letter is elsewhere in the word. Yellow with a green corner: the consonant in this spot is right (shown in the corner), but the vowel sign (కి for కా) or conjunct (క్త for క్క) is different.</em></li>
                         <li>నిఘంటువులో లేని పదానికి కూడా రంగులు చూపిస్తాం.<br>
                         <em>Words not in the dictionary still show their colours.</em></li>
                         <li>💡 సూచనలు ఒక్కొక్కటిగా: ఆనాటి సూచన, 3 ప్రయత్నాల తర్వాత మొదటి అక్షరం, 5 తర్వాత గుర్తులు లేని అక్షరాలు.<br>
                         <em>💡 clues unlock one at a time: the day's clue, then the first letter after 3 guesses, then the letters without vowel signs after 5.</em></li>
                         <li>English letters: aa/ee/oo = దీర్ఘం (ా ీ ూ), ⇧ తో T D N L = ట డ ణ ళ, sh = శ. దగ్గరి పదం దొరికితే మేమే సరిచేస్తాం.<br>
                         <em>English letters: aa/ee/oo for long vowels, capital T D N L (the ⇧ ట key on screen) for ట డ ణ ళ, sh for శ. If you're close to a real word, we'll match it for you.</em></li>
+                        <li>📱 నా ఫోన్ కీబోర్డ్: మీ ఫోన్‌లో తెలుగు కీబోర్డ్ (Gboard వంటివి) ఉంటే నేరుగా తెలుగులో, లేకపోతే English అక్షరాల్లో టైప్ చేయండి. Enter నొక్కే ముందే గడుల్లో పదం కనిపిస్తుంది.<br>
+                        <em>📱 My phone's keyboard: type in Telugu if your phone has a Telugu keyboard (e.g. Gboard), or in English letters. The word shows in the tiles before you press Enter.</em></li>
                     </ul>
                 </details>
             </div>
@@ -159,8 +162,10 @@
     <script src="js/keyboard.js"></script>
     <script src="js/transliterate.js"></script>
     <script src="js/learner-input.js"></script>
+    <script src="js/phone-input.js"></script>
     <script src="js/game.js"></script>
     <script src="js/onboarding.js"></script>
+    <script src="js/yesterday.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

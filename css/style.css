@@ -368,6 +368,12 @@ main {
     text-align: center;
 }
 
+#notification {
+    white-space: pre-line;
+    max-width: min(420px, calc(100vw - 32px));
+    width: max-content;
+}
+
 #notification.show {
     opacity: 1;
 }
@@ -984,6 +990,45 @@ body {
 .swatch.present { background: var(--color-present); }
 .swatch.absent { background: var(--color-absent); }
 
+/* Yellow with a green corner badge: right consonant, wrong vowel sign or
+   conjunct. The badge shows the consonant that is right. */
+.tile.partial::after {
+    content: attr(data-base);
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 40%;
+    height: 40%;
+    padding: 0 2px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-correct);
+    color: white;
+    border: 1.5px solid white;
+    border-radius: 0 0 0 8px;
+    font-size: calc(var(--tile-size) * 0.22);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.swatch.partial {
+    position: relative;
+    background: var(--color-present);
+}
+
+.swatch.partial::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--color-correct);
+    border-radius: 0 3px 0 4px;
+}
+
 .howto-demo {
     --tile-size: 46px;
     background: #f6f4fb;
@@ -1072,6 +1117,10 @@ body {
     color: inherit;
 }
 
+.level-option:last-child:nth-child(odd) {
+    grid-column: 1 / -1; /* a third option gets the full row */
+}
+
 .level-option:hover {
     border-color: #b9a6e0;
 }
@@ -1130,4 +1179,72 @@ body {
     .howto-demo {
         --tile-size: 40px;
     }
+}
+
+/* Yesterday's answer, shown once to returning players */
+.yesterday-card {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translate(-50%, -12px);
+    width: min(340px, calc(100vw - 32px));
+    background: var(--color-background, #fff);
+    color: var(--color-text, #222);
+    border: 2px solid var(--color-brand);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    padding: 12px 40px 12px 16px;
+    z-index: 900;
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    text-align: center;
+}
+
+.yesterday-card.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.yesterday-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: 0.02em;
+}
+
+.yesterday-word {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.yesterday-hint,
+.yesterday-extra,
+.yesterday-outcome {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 2px;
+}
+
+.yesterday-extra {
+    opacity: 0.75;
+}
+
+.yesterday-outcome {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+.yesterday-close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
 }
