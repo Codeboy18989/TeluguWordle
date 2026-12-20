@@ -637,6 +637,7 @@ const TeluguWordle = (function() {
         if (isWin) {
             state.gameStatus = 'won';
             GameStorage.updateStatistics(true, state.currentRow + 1, state.date);
+            if (typeof WorduluStats !== 'undefined') WorduluStats.count(['played', 'won']);
             showNotification('అభినందనలు! (Congratulations!)');
             animateWin();
             console.log('Game won at row:', state.currentRow + 1);
@@ -648,10 +649,13 @@ const TeluguWordle = (function() {
             if (state.currentRow >= CONFIG.MAX_ATTEMPTS) {
                 state.gameStatus = 'lost';
                 GameStorage.updateStatistics(false, null, state.date);
+                if (typeof WorduluStats !== 'undefined') WorduluStats.count(['played', 'lost']);
                 console.log('Game lost, max attempts reached');
             }
         }
         
+        if (state.gameStatus === 'playing' && typeof WorduluStats !== 'undefined') WorduluStats.count(['played']);
+
         // Reset current guess
         state.currentGuess = '';
         
@@ -817,6 +821,9 @@ const TeluguWordle = (function() {
             </div>
         `;
         
+        // Share buttons, filter coffee, WhatsApp channel
+        if (typeof Community !== 'undefined') Community.renderResult();
+
         // Countdown to tomorrow's word (replaces "Play Again": one puzzle per day)
         startNextWordCountdown();
 
@@ -1063,10 +1070,45 @@ const TeluguWordle = (function() {
     }
     
     // Public API
+    // ---------------------------------------------------------------------
+    // Sharing: a spoiler-free result grid with a Telugu header
+    // ---------------------------------------------------------------------
+    const TELUGU_MONTHS = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్',
+        'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
+
+    /**
+     * e.g.
+     *   Wordulu · 20 డిసెంబర్
+     *   3/6 · 🔥 5 · 💡 1
+     *
+     *   🟨🟩⬛
+     *   🟩🟩🟩
+     *
+     *   ఈరోజు తెలుగు పదం మీరు కనుక్కోగలరా? 👇
+     *   https://wordulu.netlify.app
+     */
+    function getShareText() {
+        const [, m, d] = (state.date || DailyChallenge.getDateKey()).split('-').map(Number);
+        const score = state.gameStatus === 'won' ? `${state.guesses.length}/${CONFIG.MAX_ATTEMPTS}` : `X/${CONFIG.MAX_ATTEMPTS}`;
+        const stats = GameStorage.getStatistics();
+        const extras = [score];
+        if (state.gameStatus === 'won' && stats.currentStreak > 1) extras.push(`🔥 ${stats.currentStreak}`);
+        if (state.hintsRevealed.length) extras.push(`💡 ${state.hintsRevealed.length}`);
+
+        const grid = state.guesses.map(guess => evaluateGuess(guess)
+            .map(r => r.status === 'correct' ? '🟩' : r.status === 'present' ? '🟨' : '⬛').join('')).join('\n');
+
+        const url = (typeof SiteConfig !== 'undefined' && SiteConfig.siteUrl) || location.origin;
+        return `Wordulu · ${d} ${TELUGU_MONTHS[m - 1]}\n${extras.join(' · ')}\n\n${grid}\n\n` +
+            `ఈరోజు తెలుగు పదం మీరు కనుక్కోగలరా? 👇\n${url}`;
+    }
+
     return {
         init,
         handleKeyInput,
         setGuessText,
+        getShareText,
+        showNotification,
         getWordLength: () => state.targetWordParts.length,
         CONFIG
     };

@@ -157,6 +157,7 @@
         loadSelectedEntry();
         loadWordHistory();
         loadPlanner();
+        loadPlayerStats();
         checkLegacyData();
 
         // Keep the live/finished badges and countdowns current
@@ -581,6 +582,85 @@
         } catch (error) {
             showMessage(wordMessage, describeError(error), true);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Players: daily totals from stats/{date} (see js/analytics.js)
+    // ------------------------------------------------------------------
+    async function loadPlayerStats() {
+        const summary = document.getElementById('player-summary');
+        const table = document.getElementById('player-table');
+        if (!summary || !table) return;
+
+        // The last 14 days, newest first
+        const keys = [];
+        let key = DailyChallenge.getDateKey();
+        for (let i = 0; i < 14; i++) { keys.push(key); key = DailyChallenge.previousDateKey(key); }
+
+        let days;
+        try {
+            const docs = await Promise.all(keys.map(k => FirebaseDB.collections.stats().doc(k).get()));
+            days = keys.map((k, i) => ({ date: k, ...(docs[i].exists ? docs[i].data() : {}) }));
+        } catch (error) {
+            summary.textContent = describeError(error);
+            return;
+        }
+
+        const n = (day, field) => Number(day[field]) || 0;
+        const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : '–';
+        const week = days.slice(0, 7);
+        const sum = field => week.reduce((total, day) => total + n(day, field), 0);
+
+        // "Came back" rate: of yesterday's players, how many returned today
+        const d1Rates = days.slice(0, 13)
+            .map((day, i) => n(days[i + 1], 'visitors') ? n(day, 'returnD1') / n(days[i + 1], 'visitors') : null)
+            .filter(rate => rate !== null);
+        const d1 = d1Rates.length ? `${Math.round(d1Rates.reduce((a, b) => a + b, 0) / d1Rates.length * 100)}%` : '–';
+
+        const boxes = [
+            [n(days[0], 'visitors'), 'players today'],
+            [Math.round(sum('visitors') / 7), 'a day, last 7 days'],
+            [d1, 'came back next day'],
+            [pct(sum('shared'), sum('played')), 'of players shared'],
+            [sum('coffee'), 'coffee taps, 7 days']
+        ];
+        summary.innerHTML = '';
+        boxes.forEach(([value, label]) => {
+            const box = document.createElement('div');
+            box.className = 'ps-box';
+            const b = document.createElement('b');
+            b.textContent = value;
+            const span = document.createElement('span');
+            span.textContent = label;
+            box.append(b, span);
+            summary.appendChild(box);
+        });
+
+        const max = Math.max(1, ...days.map(day => n(day, 'visitors')));
+        const head = ['Date', 'Players', 'New', 'Came back', 'Played', 'Won', 'Shared', '📱 / అ / A'];
+        table.innerHTML = '';
+        const headRow = table.insertRow();
+        head.forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            headRow.appendChild(th);
+        });
+        days.forEach(day => {
+            const row = table.insertRow();
+            const [y, m, d] = day.date.split('-').map(Number);
+            row.insertCell().textContent = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+            const players = row.insertCell();
+            const bar = document.createElement('span');
+            bar.className = 'bar';
+            bar.style.width = `${Math.round(n(day, 'visitors') / max * 60)}px`;
+            players.append(bar, String(n(day, 'visitors')));
+            row.insertCell().textContent = n(day, 'newVisitors');
+            row.insertCell().textContent = n(day, 'returnD1');
+            row.insertCell().textContent = n(day, 'played');
+            row.insertCell().textContent = n(day, 'won');
+            row.insertCell().textContent = n(day, 'shared');
+            row.insertCell().textContent = `${n(day, 'level_phone')} / ${n(day, 'level_native')} / ${n(day, 'level_learner')}`;
+        });
     }
 
     // Recent and upcoming entries, newest date first

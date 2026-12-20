@@ -175,6 +175,64 @@
         .date-timing.live { background: #fff4e5; }
         .date-timing.done { background: #f1f1f1; color: #666; }
 
+        /* Player counts */
+        .player-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ps-box {
+            background: #f6f4fb;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .ps-box b {
+            display: block;
+            font-size: 24px;
+            color: #5B2DAA;
+            line-height: 1.2;
+        }
+
+        .ps-box span {
+            font-size: 12px;
+            color: #555;
+        }
+
+        .stats-table-wrap {
+            overflow-x: auto;
+        }
+
+        .player-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .player-table th,
+        .player-table td {
+            padding: 5px 6px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+
+        .player-table th:first-child,
+        .player-table td:first-child {
+            text-align: left;
+        }
+
+        .player-table .bar {
+            display: inline-block;
+            height: 8px;
+            background: #6aaa64;
+            border-radius: 4px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
         .word-history {
             max-height: 200px;
             overflow-y: auto;
@@ -232,6 +290,13 @@
                     <div id="next-deadline" class="deadline-box">Checking the schedule...</div>
                     <div id="week-planner" class="week-planner"></div>
                     <p style="font-size: 12px; color: #777; margin-top: 8px;">Tap a day to edit it below. Each player gets the word for their own date, so a day starts first in <span id="first-zone-name">India</span>.</p>
+                </div>
+
+                <div class="admin-panel">
+                    <h2>Players</h2>
+                    <div id="player-summary" class="player-summary">Loading...</div>
+                    <div class="stats-table-wrap"><table id="player-table" class="player-table"></table></div>
+                    <p style="font-size: 12px; color: #777; margin-top: 8px;">Counted per device per day, by each player's own date. No names, emails or IDs are stored. "Came back" = played yesterday too.</p>
                 </div>
 
                 <div class="admin-panel">
