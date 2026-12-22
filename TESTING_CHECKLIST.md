@@ -141,68 +141,28 @@
 ## 3. Admin Panel Features
 
 ### Access & Login
-- [ ] Navigate to `/admin.html`
-- [ ] Login page appears
-- [ ] Username: `admin`, Password: `telugu123` works
-- [ ] Invalid credentials show error
-- [ ] Login persists (refresh doesn't log out)
-- [ ] Logout button works
+- [ ] `/admin.html` asks for Google sign-in
+- [ ] An account that isn't in `admins` sees its UID and no words
+- [ ] Refreshing keeps you signed in
 
-### Daily Word Management
-- [ ] Current word displays correctly
-- [ ] Current word matches game word
-- [ ] Can set new word for specific date
-- [ ] Cannot set invalid Telugu word
-- [ ] Cannot set word outside 2-5 units
-- [ ] Word must be in target word list
-- [ ] Confirmation prompt for overwriting existing word
-- [ ] Word history shows all set words
-- [ ] Word persists until midnight
+### Word Tracker
+- [ ] Live days show the time zones playing them, with time left
+- [ ] Editing a word, clue, synonym or note saves on leaving the cell
+- [ ] Undo restores the last change
+- [ ] English text or a word outside 2-5 letters is refused and stays in the cell
+- [ ] A clue containing the answer, a repeat, or a synonym of another length shows "Fix this"
+- [ ] Changing a live word asks first
+- [ ] Finished words can't be edited
+- [ ] Dragging, arrows and the date picker move or swap days
+- [ ] Ideas can be added, scheduled and deleted
+- [ ] Add many words fills only empty days
+- [ ] On a phone each day is a card, and typing Telugu isn't interrupted
 
-### Daily Hint Management (CRITICAL)
-- [ ] Hint input field accepts Telugu and English text
-- [ ] "Set Hint" button saves hint
-- [ ] Success message appears
-- [ ] Current hint displays below input
-- [ ] "Clear Hint" button removes hint
-- [ ] Hint only shows for today's date
-- [ ] Old hints automatically hidden next day
-- [ ] Hint immediately visible on game page after setting
-
-### Word Dictionary Management
-- [ ] Base word count shows 692 words
-- [ ] Custom word count shows correct number
-- [ ] Total count = base + custom
-
-#### Manual Word Addition
-- [ ] Can add single Telugu word
-- [ ] Word must be 2-5 units
-- [ ] Duplicate check works
-- [ ] Success message shows word + unit count
-- [ ] Word appears in custom words list
-
-#### Bulk Word Addition
-- [ ] Can paste multiple words (one per line)
-- [ ] Valid words added successfully
-- [ ] Invalid words skipped with count
-- [ ] Duplicate words skipped
-- [ ] Success message shows added/skipped counts
-- [ ] All valid words appear in list
-
-#### Custom Words Display
-- [ ] Words displayed in grid layout
-- [ ] Words sorted alphabetically
-- [ ] Each word shows unit count on hover
-- [ ] Delete button (×) on each word
-- [ ] Deleting word shows confirmation
-- [ ] Deleted word removed from list
-- [ ] Word counts update after deletion
-
-#### Clear All Custom Words
-- [ ] Confirmation prompt appears
-- [ ] Clicking OK clears all custom words
-- [ ] List shows "No custom words added yet"
-- [ ] Counts update to 0
+### Dictionary
+- [ ] Count shows built-in words plus the ones you added
+- [ ] One or many words can be added, one per line
+- [ ] Repeats, English text and words outside 2-5 letters are skipped with the reason
+- [ ] × removes a word after confirming
 
 ---
 

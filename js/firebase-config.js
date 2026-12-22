@@ -61,7 +61,9 @@ const FirebaseDB = {
         dailyWords: () => db ? db.collection('dailyWords') : null,
         // admins/{uid}: allowlist of accounts that may change words (see firestore.rules)
         admins: () => db ? db.collection('admins') : null,
-        stats: () => db ? db.collection('stats') : null
+        stats: () => db ? db.collection('stats') : null,
+        // tracker/{note-YYYY-MM-DD | idea-id}: admin-only notes and undated words
+        tracker: () => db ? db.collection('tracker') : null
     },
 
     // Check if Firebase is initialized
