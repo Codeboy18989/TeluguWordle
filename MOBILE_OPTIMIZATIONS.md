@@ -1,7 +1,7 @@
 # Mobile Optimization Guide
 
 ## Overview
-The Telugu Wordle game is now fully optimized for mobile browsers with responsive design, touch-friendly controls, and progressive web app (PWA) capabilities.
+The Wordulu game is now fully optimized for mobile browsers with responsive design, touch-friendly controls, and progressive web app (PWA) capabilities.
 
 ## Mobile Features Implemented
 
@@ -139,15 +139,14 @@ The Telugu Wordle game is now fully optimized for mobile browsers with responsiv
 
 ## Known Limitations
 
-- Icons (192x192 and 512x512) need to be created for full PWA support
 - Service worker for offline mode is basic (can be enhanced)
 - Some older devices may have slower animations
 
 ## Future Enhancements
 
-- [ ] High-resolution app icons
+- [x] High-resolution app icons
 - [ ] Enhanced offline mode
 - [ ] Vibration feedback on touch
 - [ ] Swipe gestures for navigation
 - [ ] Dark mode for OLED screens
-- [ ] Adaptive icon support for Android
+- [x] Adaptive (maskable) icon support for Android

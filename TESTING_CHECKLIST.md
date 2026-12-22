@@ -1,4 +1,4 @@
-# Telugu Wordle - Testing Checklist
+# Wordulu - Testing Checklist
 
 ## Device & Browser Testing
 
@@ -34,7 +34,8 @@
 - [ ] Telugu fonts render correctly
 - [ ] Game board displays 6 rows
 - [ ] Tiles adjust to word length (2-5 units)
-- [ ] Header shows "తెలుగు Wordle"
+- [ ] Header shows the Wordulu logo and name
+- [ ] Browser tab shows the gold వ tile icon
 - [ ] Help (?), Stats (📊), Settings (⚙️) buttons visible
 
 ### Typing & Input
@@ -78,12 +79,6 @@
 - [ ] "Play Again" button works
 - [ ] Statistics update correctly
 
-### Game Reset
-- [ ] "Reset" button in top-left corner
-- [ ] Clicking reset clears game state
-- [ ] Page reloads with new game
-- [ ] New word is selected
-
 ---
 
 ## 2. Mobile-Specific Features
@@ -109,10 +104,6 @@
   - [ ] Shows "⌨️ Show Keyboard" when keyboard hidden
   - [ ] Moves down (bottom: 20px) when keyboard hidden
   - [ ] Green gradient when hidden, purple when visible
-- [ ] **Reset Button**:
-  - [ ] Positioned at top-left (top: 70px, left: 10px)
-  - [ ] Shows "Reset" text
-  - [ ] Red background, small and unobtrusive
 - [ ] **Enter Key**: Does NOT overlap with toggle button
 - [ ] NO button overlap at any screen size
 

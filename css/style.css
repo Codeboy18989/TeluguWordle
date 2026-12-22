@@ -24,6 +24,7 @@
     --color-key-text: #1a1a1b;
     --color-modal-bg: rgba(0, 0, 0, 0.5);
     --color-keyboard-bg: rgba(255, 255, 255, 0.95);
+    --color-brand: #5B2DAA; /* Wordulu purple (icons, installed-app colours) */
     
     /* Animation timing */
     --animation-speed-fast: 0.15s;
@@ -60,6 +61,7 @@ body {
     flex-direction: column;
     align-items: center;
     height: 100vh;
+    height: 100dvh; /* Excludes mobile browser toolbars where supported */
     padding: 0 10px;
     overflow: hidden; /* Prevent scrolling */
 }
@@ -95,8 +97,22 @@ header h1 {
     font-size: 24px;
     font-weight: 700;
     letter-spacing: 0.2px;
-    text-transform: uppercase;
     margin: 0;
+}
+
+/* Wordulu brand: logo tile + name in the brand purple */
+header h1.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-brand);
+    letter-spacing: 0;
+}
+
+.brand-logo {
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
 }
 
 /* Hint as simple subtitle below title */
@@ -136,37 +152,88 @@ header button:hover {
     background-color: var(--color-tile-border);
 }
 
+/* Hint button: a dot means "a hint is available today" */
+#hint-button {
+    position: relative;
+}
+
+#hint-button.no-hint {
+    opacity: 0.45;
+}
+
+#hint-button.has-hint::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #e67e22;
+    box-shadow: 0 0 0 2px var(--color-background);
+}
+
+/* Countdown to the next daily word (in the result modal) */
+.next-word {
+    text-align: center;
+    margin-top: 10px;
+    padding-top: 15px;
+    border-top: 1px solid var(--color-tile-border);
+}
+
+.next-word-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.next-word-countdown {
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    margin: 4px 0;
+}
+
+.next-word-note {
+    font-size: 12px;
+    color: #787c7e;
+}
+
 /* Main game area */
 main {
     display: flex;
     flex-direction: column;
     align-items: center;
-    flex-grow: 1;
+    flex: 1 1 auto;
+    min-height: 0; /* Allow the board to shrink so the keyboard always fits */
     width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
     position: relative;
     padding-top: 5px;
-    -webkit-overflow-scrolling: touch;
 }
 
 /* Game board styles */
+/* The board fills whatever space is left above the keyboard.
+   Tile size (--tile-size) is computed in main.js from this space,
+   so all 6 rows are always visible without scrolling. */
 #game-board {
-    display: grid;
-    grid-template-rows: repeat(6, auto);
-    gap: 5px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--board-gap, 5px);
     width: 100%;
-    max-width: 350px;
-    padding-bottom: 140px; /* Space for keyboard */
+    padding: 5px 0 10px;
     margin: 0 auto;
 }
 
 .row {
     display: grid;
     grid-template-columns: repeat(var(--current-word-length), var(--tile-size));
-    gap: 5px;
+    gap: var(--board-gap, 5px);
     justify-content: center;
-    margin-bottom: 5px;
 }
 
 .tile {
@@ -176,7 +243,7 @@ main {
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: min(2rem, 6vw); /* Responsive font size */
+    font-size: calc(var(--tile-size) * 0.5); /* Scale text with the tile */
     font-weight: bold;
     user-select: none;
     position: relative;
@@ -299,6 +366,12 @@ main {
     z-index: 100;
     pointer-events: none;
     text-align: center;
+}
+
+#notification {
+    white-space: pre-line;
+    max-width: min(420px, calc(100vw - 32px));
+    width: max-content;
 }
 
 #notification.show {
@@ -519,10 +592,6 @@ body {
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
     }
-
-    #game-board {
-        padding-bottom: 120px;
-    }
 }
 
 /* Small screens - most phones */
@@ -556,14 +625,12 @@ body {
     }
 
     .tile {
-        font-size: 1.5rem;
         border: 1.5px solid var(--color-tile-border);
     }
 
     #game-board {
         max-width: 100%;
         gap: 4px;
-        padding-bottom: 100px;
     }
 
     .row {
@@ -603,14 +670,9 @@ body {
         font-size: 16px;
     }
 
-    .tile {
-        font-size: 1.2rem;
-    }
-
     #game-board {
         max-width: 100%;
         gap: 3px;
-        padding-bottom: 90px;
     }
 
     .row {
@@ -625,16 +687,6 @@ body {
 
 /* Landscape orientation optimization */
 @media (max-height: 600px) and (orientation: landscape) {
-    body {
-        overflow-y: auto;
-        height: auto;
-    }
-
-    .container {
-        height: auto;
-        min-height: 100vh;
-    }
-
     header {
         height: 40px;
         padding: 5px 0;
@@ -646,17 +698,12 @@ body {
     }
 
     #game-board {
-        padding-bottom: 80px;
         gap: 3px;
     }
 
     .row {
         gap: 3px;
         margin-bottom: 2px;
-    }
-
-    .tile {
-        font-size: 1.2rem;
     }
 
     #keyboard-container {
@@ -684,10 +731,6 @@ body {
 
 /* Very small landscape screens */
 @media (max-height: 450px) and (orientation: landscape) {
-    #game-board {
-        padding-bottom: 70px;
-    }
-
     .key {
         height: 28px;
         font-size: 0.75rem;
@@ -734,4 +777,589 @@ body {
     .keyboard-toggle-btn:active {
         transform: translateX(-50%) scale(0.98);
     }
+}
+
+/* ============================================================================
+   SIDE-BY-SIDE LAYOUT for wide but short screens (laptops, phones in landscape)
+   Board on the left, keyboard on the right, so neither has to squeeze the other.
+   ============================================================================ */
+@media (orientation: landscape) and (max-height: 820px) and (min-width: 640px) {
+    .container {
+        max-width: 920px;
+    }
+
+    main {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 10px;
+    }
+
+    #game-board {
+        flex: 1 1 0;
+        height: 100%;
+        padding: 0;
+    }
+
+    /* "main" prefix beats keyboard.css (loaded later) */
+    main #keyboard-container {
+        flex: 0 0 auto;
+        width: min(460px, 55%);
+        max-height: 100%;
+        overflow-y: auto;
+        margin: 0;
+        border: 1px solid var(--color-tile-border);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        padding-bottom: 8px;
+    }
+}
+
+/* Short portrait phones: slightly shorter keys leave more room for the board */
+@media (orientation: portrait) and (max-height: 700px) {
+    main .key {
+        height: 34px;
+        min-height: 34px;
+    }
+
+    main .keyboard {
+        gap: 3px;
+    }
+}
+
+/* ------------------------------------------------------------------
+   Hint ladder panel (opened with the 💡 button)
+   ------------------------------------------------------------------ */
+.hint-panel {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 32px));
+    background: var(--color-background);
+    border: 1px solid var(--color-tile-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    padding: 12px 14px;
+    z-index: 1001;
+}
+
+.hint-panel.hidden {
+    display: none;
+}
+
+.hint-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.hint-panel-close {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #888;
+}
+
+.hint-ladder {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: rung;
+}
+
+.hint-ladder li {
+    counter-increment: rung;
+    position: relative;
+    padding: 8px 0 8px 34px;
+    border-top: 1px solid #eee;
+}
+
+.hint-ladder li::before {
+    content: counter(rung);
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    background: #eee;
+    color: #777;
+}
+
+.hint-ladder li.opened::before {
+    background: var(--color-correct);
+    color: white;
+}
+
+.hint-ladder li.ready::before {
+    background: #e67e22;
+    color: white;
+}
+
+.hint-rung-label {
+    font-size: 12px;
+    color: #666;
+}
+
+.hint-rung-body {
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.hint-ladder li.locked .hint-rung-body {
+    font-size: 13px;
+    font-weight: 500;
+    color: #999;
+}
+
+.hint-rung-body button {
+    background: #e67e22;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hint-panel-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #888;
+}
+
+/* ------------------------------------------------------------------
+   How to play: two lines, a looping example, and how to type
+   ------------------------------------------------------------------ */
+.modal-content h2 small,
+.level-heading small {
+    font-size: 0.65em;
+    font-weight: 500;
+    color: #777;
+}
+
+#help-modal.modal .how-to h2 {
+    margin: 0 0 10px;
+}
+
+.howto-line {
+    font-size: 17px;
+    line-height: 1.5;
+    margin: 0 0 8px;
+}
+
+.howto-line em,
+.howto-legend em,
+.demo-caption em {
+    color: #666;
+    font-size: 0.85em;
+}
+
+.howto-legend {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.howto-legend > span {
+    display: block;
+}
+
+.swatch {
+    display: inline-block;
+    vertical-align: -3px;
+    margin-right: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.swatch.correct { background: var(--color-correct); }
+.swatch.present { background: var(--color-present); }
+.swatch.absent { background: var(--color-absent); }
+
+/* Yellow with a green corner badge: right consonant, wrong vowel sign or
+   conjunct. The badge shows the consonant that is right. */
+.tile.partial::after {
+    content: attr(data-base);
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 40%;
+    height: 40%;
+    padding: 0 2px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-correct);
+    color: white;
+    border: 1.5px solid white;
+    border-radius: 0 0 0 8px;
+    font-size: calc(var(--tile-size) * 0.22);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.swatch.partial {
+    position: relative;
+    background: var(--color-present);
+}
+
+.swatch.partial::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--color-correct);
+    border-radius: 0 3px 0 4px;
+}
+
+.howto-demo {
+    --tile-size: 46px;
+    background: #f6f4fb;
+    border-radius: 10px;
+    padding: 12px 10px 6px;
+    margin-bottom: 14px;
+}
+
+.demo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.howto-demo .row {
+    display: flex;
+    gap: 5px;
+}
+
+/* In Learner level, show the English letters being typed */
+.demo-latin {
+    display: none;
+    width: 64px;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    color: #555;
+}
+
+.howto-demo.show-latin .demo-latin {
+    display: inline-block;
+}
+
+.howto-demo.show-latin .demo-row {
+    margin-left: -74px;
+}
+
+@keyframes demo-pop {
+    0% { transform: scale(0.85); }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+.howto-demo .tile.pop:not(.reveal) {
+    animation: demo-pop 0.15s ease;
+}
+
+.demo-caption {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 2.8em;
+    margin: 4px 0 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.demo-caption.visible {
+    opacity: 1;
+}
+
+.level-heading {
+    margin: 4px 0 8px;
+    font-size: 16px;
+}
+
+.level-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.level-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    padding: 10px;
+    border: 2px solid var(--color-tile-border);
+    border-radius: 10px;
+    background: var(--color-background);
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.level-option:last-child:nth-child(odd) {
+    grid-column: 1 / -1; /* a third option gets the full row */
+}
+
+.level-option:hover {
+    border-color: #b9a6e0;
+}
+
+.level-option.selected {
+    border-color: var(--color-brand);
+    background: #f3eefc;
+}
+
+.level-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--color-brand);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.level-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.level-text strong {
+    font-size: 15px;
+}
+
+.level-text em {
+    font-size: 12px;
+    color: #666;
+    font-style: normal;
+}
+
+.more-rules summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-brand);
+    padding: 4px 0;
+}
+
+.more-rules ul {
+    padding-left: 0;
+    font-size: 14px;
+}
+
+@media (max-width: 420px) {
+    .level-picker {
+        grid-template-columns: 1fr;
+    }
+    .howto-demo {
+        --tile-size: 40px;
+    }
+}
+
+/* Yesterday's answer, shown once to returning players */
+.yesterday-card {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translate(-50%, -12px);
+    width: min(340px, calc(100vw - 32px));
+    background: var(--color-background, #fff);
+    color: var(--color-text, #222);
+    border: 2px solid var(--color-brand);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    padding: 12px 40px 12px 16px;
+    z-index: 900;
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    text-align: center;
+}
+
+.yesterday-card.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.yesterday-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: 0.02em;
+}
+
+.yesterday-word {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.yesterday-hint,
+.yesterday-extra,
+.yesterday-outcome {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 2px;
+}
+
+.yesterday-extra {
+    opacity: 0.75;
+}
+
+.yesterday-outcome {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+.yesterday-close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* Result screen: share, filter coffee, WhatsApp channel */
+.share-row {
+    display: flex;
+    gap: 10px;
+    margin: 14px 0 4px;
+}
+
+.share-button {
+    flex: 1;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.share-button.whatsapp {
+    background: #25d366;
+    color: #06371a;
+}
+
+.share-button.other {
+    background: transparent;
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+}
+
+.channel-link {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #128c4a;
+    text-decoration: none;
+}
+
+.channel-link[hidden] {
+    display: none;
+}
+
+.coffee {
+    margin-top: 12px;
+    text-align: center;
+}
+
+.coffee-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1.5px dashed #a0703c;
+    border-radius: 10px;
+    background: #fff7ec;
+    color: #6b3e12;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.coffee-options {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.coffee-options[hidden],
+.coffee-option[hidden],
+.coffee-upi-id[hidden] {
+    display: none;
+}
+
+.coffee-note {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.coffee-note em {
+    color: #777;
+}
+
+.coffee-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #6b3e12;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.coffee-option small {
+    font-weight: 500;
+    opacity: 0.85;
+    font-size: 12px;
+}
+
+.coffee-upi-id {
+    margin: -2px 0 0;
+    font-size: 13px;
+    color: #6b3e12;
+    user-select: all;
 }

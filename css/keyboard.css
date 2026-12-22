@@ -1,9 +1,9 @@
 /* Telugu Keyboard Styles */
 #keyboard-container {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    /* Part of the normal page flow (not an overlay), so the game board
+       always gets the space above it and is never covered */
+    position: relative;
+    flex-shrink: 0;
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
@@ -12,6 +12,7 @@
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
     z-index: 100;
     padding: 5px 10px 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
     border-radius: 15px 15px 0 0;
     transition: padding 0.3s ease;
 }
@@ -339,4 +340,265 @@
         align-items: center;
         justify-content: center;
     }
+}
+/* ------------------------------------------------------------------
+   Typing levels
+   Native: the Telugu keyboard. Learner: English letters (amma -> అమ్మ)
+   ------------------------------------------------------------------ */
+.learner-keyboard {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+body.level-learner #keyboard-container .keyboard {
+    display: none;
+}
+
+body.level-learner .learner-keyboard {
+    display: flex;
+}
+
+.latin-key {
+    height: 46px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    min-width: 0;
+    padding: 0;
+}
+
+.latin-key.wide {
+    flex-grow: 1.6;
+    font-size: 0.8rem;
+}
+
+/* "samipam -> సమీపం": what you typed and the Telugu it makes */
+.learner-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 2px 2px 4px;
+    border-bottom: 1px solid var(--color-tile-border);
+}
+
+.learner-preview-text {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.lp-latin {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+}
+
+.lp-arrow {
+    color: #888;
+}
+
+.lp-telugu {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-brand);
+}
+
+.lp-note {
+    font-size: 12px;
+    color: var(--color-correct);
+    font-weight: 700;
+}
+
+/* Before typing, the preview is an example in grey */
+.learner-keyboard.is-empty .lp-latin,
+.learner-keyboard.is-empty .lp-telugu {
+    color: #9a9a9a;
+    font-weight: 500;
+}
+
+.learner-keyboard.is-empty .lp-note {
+    color: #777;
+    font-weight: 500;
+}
+
+.level-switch {
+    flex-shrink: 0;
+    border: 1px solid var(--color-brand);
+    color: var(--color-brand);
+    background: transparent;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.level-switches {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.key.pollu-key {
+    flex-grow: 1;
+    font-size: 1.15rem;
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
+.key.level-key {
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
+.latin-key.shift-key {
+    flex-grow: 1.3;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.learner-keyboard.shifted .shift-key {
+    background-color: var(--color-brand);
+    color: white;
+}
+
+.learner-keyboard.shifted .lp-note {
+    color: var(--color-brand);
+    font-weight: 600;
+}
+
+/* A letter that doesn't fit the word */
+@keyframes learner-flash {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+.learner-keyboard.flash .learner-preview {
+    animation: learner-flash 0.25s ease;
+}
+
+/* Shift on with nothing typed: just the cheat-sheet, no lone arrow */
+.learner-keyboard.shifted.is-empty .lp-arrow {
+    display: none;
+}
+
+/* ------------------------------------------------------------------
+   "My phone's keyboard": a text box above the phone's own keyboard
+   ------------------------------------------------------------------ */
+.phone-input {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 4px 0 2px;
+}
+
+body.level-phone #keyboard-container .keyboard,
+body.level-phone .learner-keyboard {
+    display: none;
+}
+
+body.level-phone .phone-input {
+    display: flex;
+}
+
+/* No on-screen keyboard to hide in this level */
+body.level-phone .combination-panel {
+    display: none !important;
+}
+
+.phone-form {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+}
+
+.phone-field {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+    border: 2px solid var(--color-brand);
+    border-radius: 10px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 20px; /* 16px+ stops iOS zooming in on focus */
+    font-weight: 600;
+}
+
+.phone-field:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(91, 45, 170, 0.2);
+}
+
+.phone-field::placeholder {
+    font-size: 15px;
+    font-weight: 400;
+    color: #999;
+}
+
+.key.phone-enter {
+    flex: 0 0 auto;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 0.95rem;
+}
+
+.phone-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 26px;
+}
+
+.phone-preview {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.pp-telugu {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-brand);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pp-note {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-correct);
+}
+
+.phone-input.is-empty .pp-note {
+    color: #888;
+    font-weight: 500;
+}
+
+.phone-input.too-long .pp-note {
+    color: #c0392b;
+}
+
+.phone-input.flash .phone-field {
+    animation: learner-flash 0.4s ease;
+}
+
+/* While the phone keyboard is open, give the board every pixel */
+body.phone-typing header {
+    display: none;
 }

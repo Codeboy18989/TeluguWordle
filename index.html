@@ -2,12 +2,20 @@
 <html lang="te">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#6aaa64">
-    <title>తెలుగు Wordle - Telugu Word Game</title>
-    <meta name="description" content="A Wordle game implementation in Telugu language">
+    <meta name="apple-mobile-web-app-title" content="Wordulu">
+    <meta name="application-name" content="Wordulu">
+    <meta name="theme-color" content="#5B2DAA">
+    <title>Wordulu - తెలుగు పదాల ఆట</title>
+    <meta name="description" content="Wordulu: a daily Telugu word game. Guess the day's Telugu word in 6 tries.">
+
+    <!-- Icons (relative paths so the game works from any folder) -->
+    <link rel="icon" href="icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -21,21 +29,29 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/keyboard.css">
+    <link rel="stylesheet" href="css/tour.css">
 </head>
 <body>
     <div class="container">
         <header>
             <div class="header-title-section">
-                <h1>తెలుగు Wordle</h1>
-                <!-- Hint displayed as simple subtitle below title -->
-                <div id="hint-text" class="hint-subtitle" style="display: none;"></div>
+                <h1 class="brand">
+                    <img src="icons/icon-192.png" alt="" class="brand-logo" width="28" height="28">
+                    <span>Wordulu</span>
+                </h1>
+                <!-- Hint: hidden until the player taps the 💡 button -->
+                <div id="hint-text" class="hint-subtitle" style="display: none;" aria-live="polite"></div>
             </div>
             <div class="header-right">
+                <button id="hint-button" class="no-hint" aria-label="Hint">💡</button>
                 <button id="help-button" aria-label="Help">?</button>
                 <button id="stats-button" aria-label="Statistics">📊</button>
                 <button id="settings-button" aria-label="Settings">⚙️</button>
             </div>
         </header>
+
+        <!-- Hint ladder (opened with 💡) -->
+        <div id="hint-panel" class="hint-panel hidden" role="dialog" aria-label="Clues"></div>
 
         <main>
             <!-- Game board - 6 rows with 5 tiles each for guesses -->
@@ -60,59 +76,92 @@
                 <p id="result-message"></p>
                 <p id="correct-word"></p>
                 <div id="result-stats"></div>
-                <button id="play-again-button">మరల ఆడండి (Play Again)</button>
+
+                <!-- Share the spoiler-free grid -->
+                <div class="share-row">
+                    <a id="share-whatsapp" class="share-button whatsapp" href="#" target="_blank" rel="noopener">WhatsApp లో పంపండి</a>
+                    <button type="button" id="share-other" class="share-button other">షేర్ · Share</button>
+                </div>
+
+                <div class="next-word">
+                    <div class="next-word-label">తదుపరి పదం (Next word in)</div>
+                    <div id="next-word-countdown" class="next-word-countdown">--:--:--</div>
+                    <div class="next-word-note">ప్రతిరోజూ అందరికీ ఒకే పదం (Same word for everyone, every day)</div>
+                </div>
+
+                <!-- Filled in from js/site-config.js; hidden until configured -->
+                <a id="channel-link" class="channel-link" href="#" target="_blank" rel="noopener" hidden>📢 రోజూ గుర్తు చేయాలా? WhatsApp ఛానెల్‌లో చేరండి</a>
+                <div id="coffee" class="coffee" hidden>
+                    <button type="button" id="coffee-button" class="coffee-button" aria-expanded="false">☕ ఇది నచ్చితే ఒక ఫిల్టర్ కాఫీ కానివ్వండి</button>
+                    <div id="coffee-options" class="coffee-options" hidden>
+                        <p class="coffee-note">Wordulu ఎప్పటికీ ఉచితమే. మీ కాఫీ దీన్ని నడిపిస్తుంది 🙏<br><em>Wordulu stays free. Your coffee keeps it going.</em></p>
+                        <a id="coffee-upi" class="coffee-option" href="#" hidden>UPI <small>India · GPay, PhonePe, Paytm</small></a>
+                        <p id="coffee-upi-id" class="coffee-upi-id" hidden></p>
+                        <a id="coffee-kofi" class="coffee-option" href="#" target="_blank" rel="noopener" hidden>Card / PayPal <small>Everywhere else · Ko-fi</small></a>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Help modal -->
+        <!-- Help modal: pictures first, a little English, Telugu further down -->
         <div id="help-modal" class="modal hidden">
+            <div class="modal-content how-to">
+                <span class="close-button" aria-label="Close">&times;</span>
+                <h2>How to play</h2>
+                <p class="howto-line">Guess the day's Telugu word in <strong>6</strong> tries.</p>
+
+                <!-- Looping example: పవనం then పడవ (filled in by onboarding.js) -->
+                <div id="howto-demo" class="howto-demo show-latin" aria-label="Example: guessing పవనం, then పడవ"></div>
+
+                <div class="howto-colours">
+                    <div><span class="tile correct">ప</span>Right letter, right spot</div>
+                    <div><span class="tile present">వ</span>Right letter, wrong spot</div>
+                    <div><span class="tile present partial" data-base="క">కి</span>Right consonant, change its sign</div>
+                    <div><span class="tile absent">నం</span>Not in the word</div>
+                </div>
+
+                <button type="button" id="practice-button" class="tour-main">Try a practice word ▶</button>
+
+                <details class="more-rules" lang="te">
+                    <summary>తెలుగులో వివరణ</summary>
+                    <p>ఈరోజు తెలుగు పదాన్ని <strong>6</strong> ప్రయత్నాల్లో ఊహించండి.</p>
+                    <ul>
+                        <li><span class="swatch correct"></span>సరైన అక్షరం, సరైన చోటు</li>
+                        <li><span class="swatch present"></span>అక్షరం పదంలో ఉంది, కానీ వేరే చోట</li>
+                        <li><span class="swatch partial"></span>హల్లు సరైనది, గుర్తు లేదా వత్తు వేరు</li>
+                        <li><span class="swatch absent"></span>పదంలో లేదు</li>
+                        <li>పదాలు 2-5 అక్షరాల పొడవు. ప్రతిరోజూ అందరికీ ఒకే పదం.</li>
+                        <li>పసుపు మాత్రమే: ఈ అక్షరం పదంలో వేరే చోట ఉంది. పసుపు + ఆకుపచ్చ మూల: ఈ చోట హల్లు సరైనది (మూలలో చూపిస్తాం), కానీ గుర్తు (కా బదులు కి) లేదా వత్తు (క్క బదులు క్త) వేరు.</li>
+                        <li>నిఘంటువులో లేని పదానికి కూడా రంగులు చూపిస్తాం.</li>
+                        <li>💡 సూచనలు ఒక్కొక్కటిగా: ఆనాటి సూచన, 3 ప్రయత్నాల తర్వాత మొదటి అక్షరం, 5 తర్వాత గుర్తులు లేని అక్షరాలు.</li>
+                        <li>English letters: aa/ee/oo = దీర్ఘం (ా ీ ూ), ⇧ తో T D N L = ట డ ణ ళ, sh = శ. దగ్గరి పదం దొరికితే మేమే సరిచేస్తాం.</li>
+                        <li>📱 నా ఫోన్ కీబోర్డ్: మీ ఫోన్‌లో తెలుగు కీబోర్డ్ (Gboard వంటివి) ఉంటే నేరుగా తెలుగులో, లేకపోతే English అక్షరాల్లో టైప్ చేయండి. Enter నొక్కే ముందే గడుల్లో పదం కనిపిస్తుంది.</li>
+                    </ul>
+                </details>
+
+                <details class="more-rules">
+                    <summary>More details</summary>
+                    <ul>
+                        <li>Words are 2-5 Telugu letters long. Everyone gets the same word each day.</li>
+                        <li>Plain yellow: this letter is elsewhere in the word. Yellow with a green corner: the consonant in this spot is right (shown in the corner), but the vowel sign (కి for కా) or conjunct (క్త for క్క) is different.</li>
+                        <li>Words not in the dictionary still show their colours.</li>
+                        <li>💡 clues unlock one at a time: the day's clue, then the first letter after 3 guesses, then the letters without vowel signs after 5.</li>
+                        <li>English letters: aa/ee/oo for long vowels, capital T D N L (the ⇧ ట key on screen) for ట డ ణ ళ, sh for శ. If you're close to a real word, we'll match it for you.</li>
+                        <li>📱 My phone's keyboard: type in Telugu if your phone has a Telugu keyboard (e.g. Gboard), or in English letters. The word shows in the tiles before you press Enter.</li>
+                        <li>Change how you type any time in ⚙️ Settings.</li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+
+        <!-- Settings modal -->
+        <div id="settings-modal" class="modal hidden">
             <div class="modal-content">
-                <span class="close-button">&times;</span>
-                <h2>ఆట ఎలా ఆడాలి (How to Play)</h2>
-
-                <h3>ఆట లక్ష్యం (Game Objective)</h3>
-                <p>6 ప్రయత్నాలలో తెలుగు పదాన్ని ఊహించండి. పదం 2-5 అక్షర విభాగాల పొడవు ఉంటుంది.</p>
-                <p><em>Guess the Telugu word in 6 tries. Words are 2-5 Telugu units long.</em></p>
-
-                <h3>ఎలా ఆడాలి (How to Play)</h3>
-                <ul>
-                    <li><strong>అన్ని బాక్సులు పూరించండి</strong> - సబ్మిట్ చేయడానికి ముందు అన్ని అక్షరాలను నింపాలి.<br>
-                    <em>Fill all boxes - You must fill every box before submitting.</em></li>
-
-                    <li><strong>చెల్లుబాటు పదం</strong> - మీ ఊహ తప్పనిసరిగా నిఘంటువులో ఉండాలి.<br>
-                    <em>Valid word - Your guess must be in the dictionary.</em></li>
-
-                    <li><strong>కీబోర్డ్</strong> - స్క్రీన్ కీబోర్డ్ ఉపయోగించి అక్షరాలు టైప్ చేయండి.<br>
-                    <em>Keyboard - Use the on-screen keyboard to type letters.</em></li>
-                </ul>
-
-                <h3>రంగుల అర్థాలు (Color Meanings)</h3>
-                <p>ప్రతి ఊహ తర్వాత, అక్షరాల రంగులు మారతాయి:</p>
-                <p><em>After each guess, tile colors change to show how close you were:</em></p>
-
-                <ul>
-                    <li><span class="example correct">హరితం (GREEN)</span> - సరైన అక్షరం సరైన స్థానంలో<br>
-                    <em>Correct character in the correct position - exact match!</em></li>
-
-                    <li><span class="example present">పసుపు (YELLOW)</span> - మూడు అర్థాలు:<br>
-                    <em>Yellow has three meanings:</em>
-                        <ul style="margin-top: 5px;">
-                            <li>అదే హల్లు, వేరే అచ్చుకారం (ఉదా: కా స్థానంలో కి)<br>
-                            <em>Same consonant, different vowel sign (e.g., కి instead of కా)</em></li>
-                            <li>అదే హల్లు, వేరే యుక్తం (ఉదా: క్క స్థానంలో క్త)<br>
-                            <em>Same base consonant, different conjunct (e.g., క్త instead of క్క)</em></li>
-                            <li>సరైన అక్షరం వేరే స్థానంలో<br>
-                            <em>Correct character exists elsewhere in the word</em></li>
-                        </ul>
-                    </li>
-
-                    <li><span class="example absent">బూడిద (GRAY)</span> - పదంలో లేని అక్షరం<br>
-                    <em>Character not in the word at all</em></li>
-                </ul>
-
-                <h3>చిట్కా (Tip)</h3>
-                <p>పసుపు రంగు తెలుగు భాషకు ప్రత్యేకమైన సూచన ఇస్తుంది - సరైన హల్లు కానీ తప్పు అచ్చుకారం లేదా యుక్తం ఉంటే, మీరు దగ్గరగా ఉన్నారు!</p>
-                <p><em>Yellow gives Telugu-specific hints - if you have the right consonant but wrong vowel sign or conjunct, you're very close!</em></p>
+                <span class="close-button" aria-label="Close">&times;</span>
+                <h2>సెట్టింగ్స్ <small>Settings</small></h2>
+                <h3 class="level-heading">ఎలా టైప్ చేస్తారు? <small>How will you type?</small></h3>
+                <div class="level-picker" data-level-picker></div>
+                <a id="settings-channel-link" class="channel-link" href="#" target="_blank" rel="noopener" hidden>📢 Wordulu WhatsApp ఛానెల్</a>
             </div>
         </div>
 
@@ -127,13 +176,6 @@
             </div>
         </div>
     </div>
-    <button id="debug-reset"
-        style="position:fixed; top:70px; left:10px; z-index:999;
-               background:#e74c3c; color:white; padding:6px 10px; border-radius:5px;
-               font-size:11px; opacity:0.8; border:none; cursor:pointer;">
-    Reset
-    </button>
-
     <!-- Scripts -->
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -141,21 +183,24 @@
 
     <!-- Firebase config and operations -->
     <script src="js/firebase-config.js"></script>
+    <script src="js/site-config.js"></script>
     <script src="js/firestore-words.js"></script>
 
     <!-- App scripts -->
     <script src="js/telugu-utils.js"></script>
     <script src="js/word-list.js"></script>
+    <script src="js/daily-challenge.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/keyboard.js"></script>
+    <script src="js/transliterate.js"></script>
+    <script src="js/learner-input.js"></script>
+    <script src="js/phone-input.js"></script>
     <script src="js/game.js"></script>
+    <script src="js/tour.js"></script>
+    <script src="js/onboarding.js"></script>
+    <script src="js/yesterday.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/community.js"></script>
     <script src="js/main.js"></script>
-    <script>
-        document.getElementById('debug-reset').addEventListener('click', function() {
-            console.log('Resetting game state...');
-            localStorage.removeItem('telugu_wordle_game_state');
-            window.location.reload();
-        });
-    </script>
 </body>
 </html>

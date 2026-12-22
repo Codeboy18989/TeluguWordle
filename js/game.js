@@ -1,6 +1,6 @@
 /**
  * game.js
- * Core game logic for the Telugu Wordle game.
+ * Core game logic for the Wordulu game.
  */
 
 const TeluguWordle = (function() {
@@ -28,12 +28,32 @@ const TeluguWordle = (function() {
         revealingRow: false,     // Flag to track revealing animation
         currentRow: 0,           // Current row (attempt)
         gameBoard: null,         // Reference to game board element
-        initialized: false       // Flag to track initialization
+        initialized: false,      // Flag to track initialization
+        date: '',                // Puzzle date (YYYY-MM-DD, player's local day)
+        hint: '',                // Today's admin hint (may be empty)
+        hintsRevealed: []        // Ids of the hint-ladder clues the player opened
     };
+
+    // Hint ladder: each clue gives a little more and unlocks only after
+    // enough guesses, so players get help when they are stuck, not before.
+    const HINT_LADDER = [
+        { id: 'hint', after: 0, label: 'సూచన (Clue)' },
+        { id: 'first', after: 3, label: 'మొదటి అక్షరం (First letter)' },
+        { id: 'letters', after: 5, label: 'అక్షరాలు, గుర్తులు లేకుండా (Letters without vowel signs)' }
+    ];
+
+    // Today's puzzle, provided by DailyChallenge.load() via init()
+    let daily = null;
+    let countdownTimer = null;
     
-    // Initialize the game
-    function init() {
+    /**
+     * Initialize the game
+     * @param {{date: string, word: string, hint: string}} todaysPuzzle - from DailyChallenge.load()
+     */
+    function init(todaysPuzzle) {
         if (state.initialized) return;
+
+        daily = todaysPuzzle;
         
         // Get DOM references
         state.gameBoard = document.getElementById('game-board');
@@ -47,21 +67,52 @@ const TeluguWordle = (function() {
             handleKeyInput
         );
         
-        // Check for saved game state
+        // Resume today's game if there is one; otherwise start today's puzzle.
+        // A saved game from an earlier day is discarded, so a new day always
+        // brings a new word.
         const savedState = GameStorage.loadGameState();
-        if (savedState) {
-            // Restore saved game
+        if (shouldResume(savedState)) {
             restoreGameState(savedState);
         } else {
-            // Start a new game
             startNewGame();
         }
         
         // Set initialized flag
         state.initialized = true;
         
-        // Set up event listeners for modals
+        // Set up event listeners for modals and the hint button
         setupModalListeners();
+        setupHint();
+
+        // Already finished today's puzzle? Show the result and countdown
+        if (state.gameStatus !== 'playing') {
+            setTimeout(showGameResult, 400);
+        }
+    }
+
+    /**
+     * Is this guess one of today's extra accepted answers?
+     * Only applies to today's puzzle word (not a game kept from before a
+     * mid-day word change).
+     */
+    function isAlsoAccepted(guess) {
+        if (!daily || !daily.alsoAccept || !daily.alsoAccept.length) return false;
+        if (state.targetWord !== daily.word) return false;
+        return daily.alsoAccept.includes(TeluguUtils.normalizeTeluguText(guess));
+    }
+
+    /**
+     * Should a saved game be resumed instead of starting today's puzzle?
+     * Yes if it is from today. If the admin changed today's word after the
+     * player loaded it, an untouched game switches to the new word, but a game
+     * already in progress is kept so nobody loses their guesses.
+     */
+    function shouldResume(savedState) {
+        if (!savedState || !savedState.targetWord) return false;
+        if (savedState.date !== daily.date) return false;
+        const sameWord = savedState.targetWord === daily.word;
+        const hasProgress = savedState.guesses && savedState.guesses.length > 0;
+        return sameWord || hasProgress;
     }
     
     /**
@@ -75,14 +126,17 @@ const TeluguWordle = (function() {
     }
     
     /**
-     * Start a new game with a random target word
+     * Start today's puzzle
      */
     function startNewGame() {
         // Clear the board
         clearBoard();
 
-        // Select a random target word
-        state.targetWord = TeluguWordList.getRandomWord();
+        // Today's word (same for every player)
+        state.date = daily.date;
+        state.hint = daily.hint;
+        state.hintsRevealed = [];
+        state.targetWord = daily.word;
         state.targetWordParts = TeluguUtils.splitTeluguWord(state.targetWord);
 
         // DIAGNOSTIC LOGGING
@@ -162,6 +216,12 @@ const TeluguWordle = (function() {
         state.currentGuess = savedState.currentGuess || '';
         state.gameStatus = savedState.gameStatus;
         state.currentRow = savedState.currentRow;
+        state.date = savedState.date;
+        state.hintsRevealed = Array.isArray(savedState.hintsRevealed)
+            ? savedState.hintsRevealed
+            : (savedState.hintRevealed ? ['hint'] : []); // older saves had one hint
+        // Hint always comes from today's puzzle, so admin edits show up
+        state.hint = daily.hint;
         
         console.log('Restoring game state with word:', state.targetWord);
         console.log('Word parts:', state.targetWordParts);
@@ -193,7 +253,7 @@ const TeluguWordle = (function() {
             const evaluation = evaluateGuess(guessString);
             for (let j = 0; j < evaluation.length; j++) {
                 if (j < tiles.length) {
-                    tiles[j].classList.add(evaluation[j].status);
+                    applyResult(tiles[j], evaluation[j]);
                     
                     // Update keyboard status
                     TeluguKeyboard.updateKeyStatus(guessParts[j], evaluation[j].status);
@@ -232,7 +292,35 @@ const TeluguWordle = (function() {
         tiles.forEach(tile => {
             tile.textContent = '';
             tile.className = 'tile';
+            delete tile.dataset.base;
         });
+    }
+
+    /**
+     * Colour a tile. A "partial" yellow (same consonant, different vowel sign
+     * or conjunct) also gets a green corner badge with that consonant.
+     */
+    function applyResult(tile, result) {
+        tile.classList.add(result.status);
+        if (result.partial) {
+            tile.classList.add('partial');
+            tile.dataset.base = result.partial;
+        }
+    }
+
+    // The first time a player sees the corner badge, say what it means
+    const PARTIAL_TIP_KEY = 'wordulu_partial_tip_seen';
+    function maybeExplainPartial(evaluation) {
+        const partial = evaluation.find(r => r.partial);
+        if (!partial) return false;
+        try {
+            if (localStorage.getItem(PARTIAL_TIP_KEY)) return false;
+            localStorage.setItem(PARTIAL_TIP_KEY, '1');
+        } catch (e) { return false; }
+        showNotification(`పసుపు + ఆకుపచ్చ మూల ${partial.partial}: హల్లు ${partial.partial} సరైనదే, గుణింతం లేదా వత్తు మార్చండి\n` +
+            `Yellow with a green ${partial.partial} corner: the consonant ${partial.partial} is right, change its vowel sign or conjunct`, 6000,
+            { below: state.gameBoard.querySelector(`.row[data-row="${state.currentRow - 1}"]`) });
+        return true;
     }
     
     /**
@@ -309,6 +397,22 @@ const TeluguWordle = (function() {
     }
     
     /**
+     * Replace the whole current guess (used by the Learner level, which
+     * converts English letters to Telugu as the player types).
+     * @param {string} text - Telugu text for the current row
+     * @returns {boolean} false if it doesn't fit (too long) or input is paused
+     */
+    function setGuessText(text) {
+        if (state.gameStatus !== 'playing' || state.revealingRow) return false;
+        text = text || '';
+        if (TeluguUtils.splitTeluguWord(text).length > state.targetWordParts.length) return false;
+        state.currentGuess = text;
+        updateCurrentRow();
+        saveGameState();
+        return true;
+    }
+
+    /**
      * Delete the last letter from the current guess
      */
     function deleteLetter() {
@@ -377,7 +481,7 @@ const TeluguWordle = (function() {
 
         // Check if it's a valid Telugu word (but don't block submission)
         // This allows learners to see color feedback even for invalid words
-        const isValidWord = TeluguWordList.isValidWord(state.currentGuess);
+        const isValidWord = TeluguWordList.isValidWord(state.currentGuess) || isAlsoAccepted(state.currentGuess);
         if (!isValidWord) {
             console.log('Word not in dictionary:', state.currentGuess, '- but showing feedback anyway');
             // Show a brief notification, but continue with evaluation
@@ -407,6 +511,11 @@ const TeluguWordle = (function() {
     function evaluateGuess(guess) {
         const guessParts = TeluguUtils.splitTeluguWord(guess);
         const results = [];
+
+        // An extra answer the admin accepts for today (e.g. a synonym) wins outright
+        if (isAlsoAccepted(guess)) {
+            return guessParts.map(letter => ({ letter, status: 'correct' }));
+        }
 
         // Make copies to avoid modifying originals
         const targetCopy = [...state.targetWordParts];
@@ -442,6 +551,9 @@ const TeluguWordle = (function() {
                 // Check if same base consonant but different vowel sign at THIS position
                 if (TeluguUtils.hasSameBaseConsonant(guessCopy[i], targetCopy[i])) {
                     results[i].status = 'present';
+                    // Shown as a green corner badge: this consonant is right,
+                    // the vowel sign or conjunct isn't
+                    results[i].partial = TeluguUtils.getBaseConsonant(targetCopy[i]);
                     console.log(`Telugu hint at position ${i}: ${guessCopy[i]} vs ${targetCopy[i]} (same base consonant)`);
                 }
             }
@@ -495,7 +607,7 @@ const TeluguWordle = (function() {
                     // After half the animation (when tile is flipped halfway), apply the status class
                     setTimeout(() => {
                         // Apply status class (correct, present, absent)
-                        tiles[i].classList.add(evaluation[i].status);
+                        applyResult(tiles[i], evaluation[i]);
                         
                         // Update keyboard status
                         TeluguKeyboard.updateKeyStatus(evaluation[i].letter, evaluation[i].status);
@@ -524,7 +636,8 @@ const TeluguWordle = (function() {
         
         if (isWin) {
             state.gameStatus = 'won';
-            GameStorage.updateStatistics(true, state.currentRow + 1);
+            GameStorage.updateStatistics(true, state.currentRow + 1, state.date);
+            if (typeof WorduluStats !== 'undefined') WorduluStats.count(['played', 'won']);
             showNotification('అభినందనలు! (Congratulations!)');
             animateWin();
             console.log('Game won at row:', state.currentRow + 1);
@@ -535,11 +648,14 @@ const TeluguWordle = (function() {
             
             if (state.currentRow >= CONFIG.MAX_ATTEMPTS) {
                 state.gameStatus = 'lost';
-                GameStorage.updateStatistics(false);
+                GameStorage.updateStatistics(false, null, state.date);
+                if (typeof WorduluStats !== 'undefined') WorduluStats.count(['played', 'lost']);
                 console.log('Game lost, max attempts reached');
             }
         }
         
+        if (state.gameStatus === 'playing' && typeof WorduluStats !== 'undefined') WorduluStats.count(['played']);
+
         // Reset current guess
         state.currentGuess = '';
         
@@ -548,6 +664,16 @@ const TeluguWordle = (function() {
         
         // Save game state
         saveGameState();
+        document.dispatchEvent(new CustomEvent('wordulu:guess-done'));
+
+        // A new clue on the hint ladder just unlocked
+        renderHint();
+        const next = nextHint();
+        const explained = state.gameStatus === 'playing' && maybeExplainPartial(evaluation);
+        if (state.gameStatus === 'playing' && next && next.after === state.guesses.length && next.after > 0) {
+            // After the badge explanation, if that is showing
+            setTimeout(() => showNotification('💡 కొత్త సూచన సిద్ధం (A new clue is ready)'), explained ? 6400 : 300);
+        }
         
         // Show game result if game is over
         if (state.gameStatus !== 'playing') {
@@ -571,7 +697,9 @@ const TeluguWordle = (function() {
             currentGuess: state.currentGuess,
             gameStatus: state.gameStatus,
             currentRow: state.currentRow,
-            wordLength: state.targetWordParts.length // Save word length for proper UI restoration
+            wordLength: state.targetWordParts.length, // Save word length for proper UI restoration
+            date: state.date,
+            hintsRevealed: state.hintsRevealed
         };
         
         GameStorage.saveGameState(gameState);
@@ -581,19 +709,23 @@ const TeluguWordle = (function() {
      * Show a notification to the player
      * @param {string} message - The message to display
      */
-    function showNotification(message) {
+    let notificationTimer = null;
+    function showNotification(message, duration = 2000, { below = null } = {}) {
         const notification = document.getElementById('notification');
+        clearTimeout(notificationTimer);
+        // Optionally sit just under an element (e.g. the row it talks about)
+        notification.style.top = below ? `${Math.round(below.getBoundingClientRect().bottom + 8)}px` : '';
         notification.textContent = message;
         notification.classList.remove('hidden');
         notification.classList.add('show');
         
-        // Hide after delay
-        setTimeout(() => {
+        // Hide after delay (a newer message restarts the timer)
+        notificationTimer = setTimeout(() => {
             notification.classList.remove('show');
-            setTimeout(() => {
+            notificationTimer = setTimeout(() => {
                 notification.classList.add('hidden');
             }, 300);
-        }, 2000);
+        }, duration);
     }
     
     /**
@@ -653,9 +785,20 @@ const TeluguWordle = (function() {
             titleElement.textContent = 'అయ్యో! (Oops!)';
             messageElement.textContent = 'మీరు పదాన్ని ఊహించలేకపోయారు.';
         }
+        const cluesUsed = state.hintsRevealed.length;
+        if (cluesUsed) {
+            messageElement.textContent += ` 💡 ${cluesUsed} సూచన${cluesUsed > 1 ? 'లు' : ''} (${cluesUsed} clue${cluesUsed > 1 ? 's' : ''} used)`;
+        }
         
-        // Show correct word
-        correctWordElement.textContent = `సరైన పదం: ${state.targetWord}`;
+        // Show correct word (and credit an accepted alternative answer)
+        const winningGuess = state.gameStatus === 'won' ? state.guesses[state.guesses.length - 1] : null;
+        if (winningGuess && isAlsoAccepted(winningGuess)) {
+            correctWordElement.textContent =
+                `మీ జవాబు "${winningGuess}" కూడా సరైనదే! ఈరోజు పదం: ${state.targetWord} ` +
+                `(Your answer is also correct! Today's word: ${state.targetWord})`;
+        } else {
+            correctWordElement.textContent = `సరైన పదం: ${state.targetWord}`;
+        }
         
         // Show statistics
         const stats = GameStorage.getStatistics();
@@ -678,22 +821,185 @@ const TeluguWordle = (function() {
             </div>
         `;
         
+        // Share buttons, filter coffee, WhatsApp channel
+        if (typeof Community !== 'undefined') Community.renderResult();
+
+        // Countdown to tomorrow's word (replaces "Play Again": one puzzle per day)
+        startNextWordCountdown();
+
         // Show modal
         modal.classList.remove('hidden');
         modal.classList.add('show');
     }
-    
+
+    /**
+     * Show a live HH:MM:SS countdown to the next local midnight.
+     * When it reaches zero the page reloads to fetch the new day's word.
+     */
+    function startNextWordCountdown() {
+        const countdownElement = document.getElementById('next-word-countdown');
+        if (!countdownElement) return;
+
+        function format(ms) {
+            const total = Math.max(0, Math.floor(ms / 1000));
+            const h = String(Math.floor(total / 3600)).padStart(2, '0');
+            const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+            const sec = String(total % 60).padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        }
+
+        function tick() {
+            const remaining = DailyChallenge.msUntilNextDay();
+            countdownElement.textContent = format(remaining);
+            // A new day has started (or the device clock moved past the puzzle date)
+            if (remaining <= 1000 || DailyChallenge.getDateKey() !== state.date) {
+                clearInterval(countdownTimer);
+                setTimeout(() => window.location.reload(), 1000);
+            }
+        }
+
+        clearInterval(countdownTimer);
+        tick();
+        countdownTimer = setInterval(tick, 1000);
+    }
+
+    // ------------------------------------------------------------------------
+    // HINT LADDER (💡)
+    // 1. The admin's clue for the day (if any), available from the start
+    // 2. The first letter, after 3 guesses
+    // 3. All the letters without vowel signs, after 5 guesses
+    // Clues stay hidden until the player asks, and opened clues stay on
+    // screen under the title so they don't have to remember them.
+    // ------------------------------------------------------------------------
+
+    function hintText(id) {
+        if (id === 'hint') return state.hint;
+        if (id === 'first') return state.targetWordParts[0] || '';
+        if (id === 'letters') {
+            return state.targetWordParts.map(part => TeluguUtils.getBaseConsonant(part)).join(' · ');
+        }
+        return '';
+    }
+
+    /** The clues available today (no admin clue means the ladder starts at 2) */
+    function hintLadder() {
+        return HINT_LADDER.filter(rung => rung.id !== 'hint' || !!state.hint);
+    }
+
+    function isUnlocked(rung) {
+        return state.gameStatus !== 'playing' || state.guesses.length >= rung.after;
+    }
+
+    function nextHint() {
+        return hintLadder().find(rung => !state.hintsRevealed.includes(rung.id)) || null;
+    }
+
+    function revealNextHint() {
+        const next = nextHint();
+        if (!next || !isUnlocked(next)) return;
+        state.hintsRevealed = [...state.hintsRevealed, next.id];
+        saveGameState();
+        renderHint();
+    }
+
+    function setupHint() {
+        const hintButton = document.getElementById('hint-button');
+        const panel = document.getElementById('hint-panel');
+        if (!hintButton || !panel) return;
+
+        hintButton.addEventListener('click', event => {
+            event.stopPropagation();
+            panel.classList.toggle('hidden');
+            renderHint();
+        });
+        panel.addEventListener('click', event => {
+            event.stopPropagation();
+            if (event.target.closest('[data-reveal-hint]')) revealNextHint();
+            if (event.target.closest('[data-close-hint]')) panel.classList.add('hidden');
+        });
+        document.addEventListener('click', () => panel.classList.add('hidden'));
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') panel.classList.add('hidden');
+        });
+
+        renderHint();
+    }
+
+    function renderHint() {
+        const hintButton = document.getElementById('hint-button');
+        const hintTextEl = document.getElementById('hint-text');
+        const panel = document.getElementById('hint-panel');
+        if (!hintButton || !hintTextEl || !panel) return;
+
+        const ladder = hintLadder();
+        const next = nextHint();
+        const ready = !!next && isUnlocked(next) && state.gameStatus === 'playing';
+        hintButton.classList.toggle('has-hint', ready);
+        hintButton.classList.remove('no-hint');
+        hintButton.setAttribute('aria-label', ready ? 'Hint: a clue is ready' : 'Hints');
+        hintButton.title = ready ? 'సూచన సిద్ధం (A clue is ready)' : 'సూచనలు (Clues)';
+
+        // Opened clues stay visible under the title
+        const opened = ladder.filter(rung => state.hintsRevealed.includes(rung.id));
+        if (opened.length) {
+            hintTextEl.textContent = opened.map(rung => hintText(rung.id)).join(' · ');
+            hintTextEl.style.display = 'block';
+        } else {
+            hintTextEl.textContent = '';
+            hintTextEl.style.display = 'none';
+        }
+
+        // The ladder itself
+        const list = document.createElement('ol');
+        list.className = 'hint-ladder';
+        ladder.forEach(rung => {
+            const item = document.createElement('li');
+            const label = document.createElement('div');
+            label.className = 'hint-rung-label';
+            label.textContent = rung.label;
+            item.appendChild(label);
+
+            const body = document.createElement('div');
+            body.className = 'hint-rung-body';
+            if (state.hintsRevealed.includes(rung.id)) {
+                item.className = 'opened';
+                body.textContent = hintText(rung.id);
+            } else if (rung === next && isUnlocked(rung)) {
+                item.className = 'ready';
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.revealHint = '';
+                button.textContent = 'చూపించు (Show)';
+                body.appendChild(button);
+            } else {
+                item.className = 'locked';
+                const left = rung.after - state.guesses.length;
+                body.textContent = isUnlocked(rung)
+                    ? '🔒 ముందు పై సూచన చూడండి (Open the clue above first)'
+                    : `🔒 ఇంకా ${left} ప్రయత్నాల తర్వాత (after ${left} more guess${left > 1 ? 'es' : ''})`;
+            }
+            item.appendChild(body);
+            list.appendChild(item);
+        });
+
+        panel.innerHTML = `
+            <div class="hint-panel-header">
+                <strong>💡 సూచనలు (Clues)</strong>
+                <button type="button" class="hint-panel-close" data-close-hint aria-label="Close">&times;</button>
+            </div>`;
+        panel.appendChild(list);
+        const note = document.createElement('p');
+        note.className = 'hint-panel-note';
+        note.textContent = 'ఒక్కొక్కటిగా, అవసరమైనప్పుడే (One at a time, only when you need it)';
+        panel.appendChild(note);
+    }
+
     /**
      * Set up event listeners for modals
      */
     function setupModalListeners() {
-        // Help button
-        document.getElementById('help-button').addEventListener('click', () => {
-            const helpModal = document.getElementById('help-modal');
-            helpModal.classList.remove('hidden');
-            helpModal.classList.add('show');
-        });
-        
+        // The help (?) and settings buttons are handled by onboarding.js
+
         // Stats button
         document.getElementById('stats-button').addEventListener('click', () => {
             showStatsModal();
@@ -708,16 +1014,6 @@ const TeluguWordle = (function() {
                     modal.classList.add('hidden');
                 }, 300);
             });
-        });
-        
-        // Play again button
-        document.getElementById('play-again-button').addEventListener('click', () => {
-            const modal = document.getElementById('game-result-modal');
-            modal.classList.remove('show');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-                startNewGame();
-            }, 300);
         });
     }
     
@@ -774,10 +1070,47 @@ const TeluguWordle = (function() {
     }
     
     // Public API
+    // ---------------------------------------------------------------------
+    // Sharing: a spoiler-free result grid with a Telugu header
+    // ---------------------------------------------------------------------
+    const TELUGU_MONTHS = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్',
+        'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
+
+    /**
+     * e.g.
+     *   Wordulu · 20 డిసెంబర్
+     *   3/6 · 🔥 5 · 💡 1
+     *
+     *   🟨🟩⬛
+     *   🟩🟩🟩
+     *
+     *   ఈరోజు తెలుగు పదం మీరు కనుక్కోగలరా? 👇
+     *   https://wordulu.netlify.app
+     */
+    function getShareText() {
+        const [, m, d] = (state.date || DailyChallenge.getDateKey()).split('-').map(Number);
+        const score = state.gameStatus === 'won' ? `${state.guesses.length}/${CONFIG.MAX_ATTEMPTS}` : `X/${CONFIG.MAX_ATTEMPTS}`;
+        const stats = GameStorage.getStatistics();
+        const extras = [score];
+        if (state.gameStatus === 'won' && stats.currentStreak > 1) extras.push(`🔥 ${stats.currentStreak}`);
+        if (state.hintsRevealed.length) extras.push(`💡 ${state.hintsRevealed.length}`);
+
+        const grid = state.guesses.map(guess => evaluateGuess(guess)
+            .map(r => r.status === 'correct' ? '🟩' : r.status === 'present' ? '🟨' : '⬛').join('')).join('\n');
+
+        const url = (typeof SiteConfig !== 'undefined' && SiteConfig.siteUrl) || location.origin;
+        return `Wordulu · ${d} ${TELUGU_MONTHS[m - 1]}\n${extras.join(' · ')}\n\n${grid}\n\n` +
+            `ఈరోజు తెలుగు పదం మీరు కనుక్కోగలరా? 👇\n${url}`;
+    }
+
     return {
         init,
-        startNewGame,
         handleKeyInput,
+        setGuessText,
+        getShareText,
+        showNotification,
+        getWordLength: () => state.targetWordParts.length,
+        getProgress: () => ({ status: state.gameStatus, guesses: state.guesses.length }),
         CONFIG
     };
 })();

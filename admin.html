@@ -3,9 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Telugu Wordle Admin</title>
+    <title>Wordulu Admin</title>
+    <link rel="icon" href="icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <meta name="theme-color" content="#5B2DAA">
     <link rel="stylesheet" href="css/style.css">
     <style>
+        /* The game page locks scrolling (board + keyboard fit the screen);
+           the admin page is a normal scrolling page */
+        main {
+            overflow-y: auto;
+            display: block;
+            padding-top: 0;
+        }
+
         .admin-container {
             max-width: 600px;
             margin: 0 auto;
@@ -37,6 +48,7 @@
         }
         
         input[type="text"],
+        input[type="date"],
         input[type="password"] {
             width: 100%;
             padding: 8px;
@@ -81,6 +93,316 @@
             margin-top: 10px;
         }
         
+        .date-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-row input[type="date"] {
+            flex: 1;
+        }
+
+        .date-chip {
+            background-color: #ece8f4;
+            color: #5B2DAA;
+            padding: 8px 12px;
+            white-space: nowrap;
+        }
+
+        .date-chip:hover {
+            background-color: #ddd3f0;
+        }
+
+        .date-chip.active {
+            background-color: #5B2DAA;
+            color: white;
+        }
+
+        .date-relative {
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        /* Scheduling deadlines and the 7-day planner */
+        .deadline-box {
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .deadline-box.ok { background: #e8f5e9; border: 1px solid #a5d6a7; }
+        .deadline-box.todo { background: #fff4e5; border: 1px solid #ffcc80; }
+        .deadline-box small { color: #555; }
+
+        .week-planner {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+            gap: 6px;
+        }
+
+        .plan-day {
+            border: 2px solid #e2dcef;
+            border-radius: 8px;
+            padding: 6px 4px;
+            text-align: center;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1.35;
+            min-width: 0;
+        }
+
+        .plan-day:hover { border-color: #b9a6e0; background: white; }
+        .plan-day.selected { border-color: #5B2DAA; background: #f3eefc; }
+        .plan-day .pd-date { font-weight: 700; }
+        .plan-day .pd-word { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.6; }
+        .plan-day .pd-word.auto { color: #999; font-weight: 500; }
+        .plan-day .pd-state { font-size: 11px; }
+        .plan-day.live .pd-state { color: #c0392b; font-weight: 700; }
+
+        .date-timing {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .date-timing.upcoming { background: #e8f5e9; }
+        .date-timing.live { background: #fff4e5; }
+        .date-timing.done { background: #f1f1f1; color: #666; }
+
+        /* Player counts */
+        .player-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ps-box {
+            background: #f6f4fb;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .ps-box b {
+            display: block;
+            font-size: 24px;
+            color: #5B2DAA;
+            line-height: 1.2;
+        }
+
+        .ps-box span {
+            font-size: 12px;
+            color: #555;
+        }
+
+        .stats-table-wrap {
+            overflow-x: auto;
+        }
+
+        .player-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .player-table th,
+        .player-table td {
+            padding: 5px 6px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+
+        .player-table th:first-child,
+        .player-table td:first-child {
+            text-align: left;
+        }
+
+        .player-table .bar {
+            display: inline-block;
+            height: 8px;
+            background: #6aaa64;
+            border-radius: 4px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        /* Tabs */
+        .admin-container { padding: 12px 8px 40px; }
+        [hidden] { display: none !important; }
+        .admin-panel p { margin-bottom: 10px; line-height: 1.5; }
+        .admin-panel h2 { font-size: 20px; margin-bottom: 12px; }
+        .admin-panel h3 { margin-bottom: 8px; }
+
+        .admin-tabs {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            background: white;
+            border-bottom: 2px solid #e2dcef;
+            margin-bottom: 14px;
+        }
+
+        .admin-tabs button {
+            flex: 1 0 auto;
+            background: none;
+            color: #555;
+            border-radius: 0;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            padding: 12px 10px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .admin-tabs button:hover { background: #f6f4fb; }
+        .admin-tabs button[aria-selected="true"] { color: #5B2DAA; border-bottom-color: #5B2DAA; }
+
+        .fine-print { font-size: 12px; color: #666; margin-top: 8px; line-height: 1.5; }
+        .auto-sample { color: #999; }
+        .field-help { font-size: 12px; color: #666; margin-top: 4px; }
+
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font: inherit;
+            line-height: 1.5;
+        }
+
+        .admin-panel input[type="text"], .admin-panel input[type="date"] { font: inherit; }
+        #new-word { font-size: 20px; }
+
+        .step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5em;
+            height: 1.5em;
+            border-radius: 50%;
+            background: #5B2DAA;
+            color: white;
+            font-size: 0.75em;
+        }
+
+        .panel-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .panel-head h2 { border: none; padding: 0; font-size: 18px; }
+        .planner-nav { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+
+        .icon-button {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            font-size: 24px;
+            line-height: 1;
+            background: #ece8f4;
+            color: #5B2DAA;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .icon-button:hover { background: #ddd3f0; }
+
+        .link-button {
+            background: none;
+            color: #5B2DAA;
+            padding: 4px 0;
+            font: inherit;
+            font-weight: 700;
+            display: block;
+        }
+
+        .link-button:hover { background: none; text-decoration: underline; }
+        .quiet-button { background: #787c7e; }
+        .danger-button { background: #c0392b; }
+        .danger-button:hover { background: #a93226; }
+
+        /* The day editor: its date bar stays in view while you type */
+        .day-editor { padding: 0; border: 2px solid #5B2DAA; scroll-margin-top: 50px; }
+        .editor-body { padding: 14px 16px 18px; }
+
+        .editor-date {
+            position: sticky;
+            top: 46px;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #5B2DAA;
+            color: white;
+            padding: 10px 12px;
+            border-radius: 5px 5px 0 0;
+            text-align: center;
+        }
+
+        .editor-date .icon-button { background: rgba(255, 255, 255, 0.18); color: white; }
+        .editor-date .step { background: white; color: #5B2DAA; }
+        .editor-label { font-size: 12px; opacity: 0.9; }
+        .editor-date .date-relative { font-size: 24px; margin: 2px 0 0; line-height: 1.25; }
+        .date-when { font-size: 13px; opacity: 0.9; }
+        .day-editor[data-state="live"] { border-color: #b3441e; }
+        .day-editor[data-state="live"] .editor-date { background: #b3441e; }
+        .day-editor[data-state="live"] .step { color: #b3441e; }
+        .day-editor[data-state="done"] { border-color: #666; }
+        .day-editor[data-state="done"] .editor-date { background: #666; }
+
+        .entry-status { font-size: 13px; color: #555; margin: 10px 0 14px; }
+        .unsaved-note { color: #b3441e; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+        .editor-actions { display: flex; gap: 10px; }
+        .editor-actions button { min-height: 44px; }
+        #set-word-button { flex: 1; font-size: 16px; font-weight: 700; }
+
+        .fold summary { cursor: pointer; font-weight: 700; }
+
+        /* Batch preview */
+        .batch-preview { margin: 14px 0; }
+        .batch-summary { font-weight: 700; margin-bottom: 8px; }
+
+        .batch-row {
+            display: grid;
+            grid-template-columns: 88px 1fr;
+            gap: 10px;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .br-date { font-weight: 700; color: #5B2DAA; }
+        .br-word { font-size: 18px; font-weight: 700; }
+        .br-word small { font-size: 12px; font-weight: 400; color: #777; }
+        .br-also, .br-note { font-size: 13px; color: #666; }
+        .batch-row.bad .br-date, .br-problem { color: #b3261e; }
+        #batch-save { width: 100%; min-height: 44px; font-size: 16px; font-weight: 700; }
+
+        @media (max-width: 480px) {
+            .admin-panel:not(.day-editor) { padding: 14px; }
+            .admin-tabs button { padding: 12px 6px; }
+            .tab-icon { display: none; }
+        }
+
         .word-history {
             max-height: 200px;
             overflow-y: auto;
@@ -93,76 +415,159 @@
 <body>
     <div class="container">
         <header>
-            <h1>తెలుగు Wordle Admin</h1>
+            <h1 class="brand">
+                <img src="icons/icon-192.png" alt="" class="brand-logo" width="28" height="28">
+                <span>Wordulu Admin</span>
+            </h1>
         </header>
         
         <main>
             <!-- Login Panel (shown by default) -->
             <div id="login-panel" class="admin-panel login-panel">
-                <h2>Admin Login</h2>
-                <div class="form-group">
-                    <label for="username">Username:</label>
-                    <input type="text" id="username" placeholder="Enter username">
-                </div>
-                <div class="form-group">
-                    <label for="password">Password:</label>
-                    <input type="password" id="password" placeholder="Enter password">
-                </div>
-                <button id="login-button">Login</button>
+                <h2>Admin Sign-in</h2>
+                <p>Sign in with the Google account that is listed as an admin.</p>
+                <button id="login-button">Sign in with Google</button>
                 <div id="login-error" class="error-message"></div>
             </div>
+
+            <!-- Signed in, but not on the admins allowlist -->
+            <div id="not-admin-panel" class="admin-panel login-panel" style="display: none;">
+                <h2>Not an admin yet</h2>
+                <p>You are signed in as <strong id="not-admin-email"></strong>, but this account isn't allowed to change words.</p>
+                <p>To make it an admin, open the Firebase Console &rarr; Firestore &rarr; create a collection called <code>admins</code> and add a document whose <strong>Document ID</strong> is this UID (fields can be anything, e.g. <code>name</code>):</p>
+                <div class="word-display" style="font-size: 14px; word-break: break-all;" id="not-admin-uid"></div>
+                <div style="display: flex; gap: 10px;">
+                    <button id="copy-uid-button">Copy UID</button>
+                    <button id="not-admin-logout" style="background-color: #787c7e;">Sign out</button>
+                </div>
+                <p style="margin-top: 10px;">Then refresh this page. Full steps are in <code>FIREBASE_SETUP.md</code>.</p>
+            </div>
             
-            <!-- Admin Panel (hidden until authenticated) -->
+            <!-- Admin Panel (hidden until signed in as an admin) -->
             <div id="admin-container" class="admin-container" style="display: none;">
-                <div class="admin-panel">
-                    <h2>Current Word</h2>
-                    <p>Today's word is:</p>
-                    <div id="current-word" class="word-display">Loading...</div>
-                    <p>This word will be active until midnight.</p>
-                </div>
-                
-                <div class="admin-panel">
-                    <h2>Set New Word</h2>
-                    <div class="form-group">
-                        <label for="new-word">New Word:</label>
-                        <input type="text" id="new-word" placeholder="Enter a Telugu word (5 units)">
-                    </div>
-                    <div class="form-group">
-                        <label for="word-date">Date (optional):</label>
-                        <input type="date" id="word-date">
-                    </div>
-                    <button id="set-word-button">Set Word</button>
-                    <div id="word-message" class="success-message"></div>
-                </div>
-                
-                <div class="admin-panel">
-                    <h2>Daily Hint</h2>
-                    <p>Set a hint to help players guess today's word. The hint will appear above the game board.</p>
-                    <div class="form-group">
-                        <label for="hint-input">Hint (Telugu or English):</label>
-                        <textarea id="hint-input" rows="2" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" placeholder="ఉదా: ఒక జంతువు (Example: An animal)"></textarea>
-                    </div>
-                    <div style="display: flex; gap: 10px;">
-                        <button id="set-hint-button">Set Hint</button>
-                        <button id="clear-hint-button" style="background-color: #e74c3c;">Clear Hint</button>
-                    </div>
-                    <div id="hint-message" class="success-message"></div>
-                    <div id="current-hint-display" style="margin-top: 15px; padding: 10px; background: #f5f5f5; border-radius: 4px; display: none;">
-                        <strong>Current Hint:</strong>
-                        <p id="current-hint-text" style="margin-top: 5px; color: #555;"></p>
-                    </div>
+                <p style="text-align: right; font-size: 13px; color: #787c7e;">Signed in as <span id="signed-in-as"></span></p>
+
+                <!-- One-time upload of words saved by the old browser-only admin page -->
+                <div id="migrate-panel" class="admin-panel" style="display: none; border: 2px solid #c9b458;">
+                    <h2>Move browser-saved words to Firestore</h2>
+                    <p>This browser has <strong id="migrate-count">0</strong> daily word/hint entries saved by the old admin page. Only you could see them. Upload them so every player gets them.</p>
+                    <button id="migrate-button">Upload to Firestore</button>
+                    <div id="migrate-message" class="success-message"></div>
                 </div>
 
-                <div class="admin-panel">
-                    <h2>Word History</h2>
-                    <div id="word-history" class="word-history">
-                        <p>Loading word history...</p>
-                    </div>
-                </div>
+                <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+                    <button type="button" role="tab" data-tab="schedule" id="tabbtn-schedule" aria-controls="tab-schedule"><span class="tab-icon" aria-hidden="true">📅 </span>Schedule</button>
+                    <button type="button" role="tab" data-tab="batch" id="tabbtn-batch" aria-controls="tab-batch"><span class="tab-icon" aria-hidden="true">📥 </span>Add words</button>
+                    <button type="button" role="tab" data-tab="players" id="tabbtn-players" aria-controls="tab-players"><span class="tab-icon" aria-hidden="true">👥 </span>Players</button>
+                    <button type="button" role="tab" data-tab="dictionary" id="tabbtn-dictionary" aria-controls="tab-dictionary"><span class="tab-icon" aria-hidden="true">📖 </span>Dictionary</button>
+                </nav>
 
+                <!-- Schedule: pick a day, edit that day -->
+                <section id="tab-schedule" role="tabpanel" aria-labelledby="tabbtn-schedule">
+                    <div id="next-deadline" class="deadline-box">Checking the schedule...</div>
+
+                    <div class="admin-panel">
+                        <div class="panel-head">
+                            <h2><span class="step">1</span> Pick a day</h2>
+                            <div class="planner-nav">
+                                <button type="button" id="planner-prev" class="icon-button" aria-label="Earlier two weeks">‹</button>
+                                <span id="planner-range"></span>
+                                <button type="button" id="planner-next" class="icon-button" aria-label="Later two weeks">›</button>
+                            </div>
+                        </div>
+                        <div id="week-planner" class="week-planner"></div>
+                        <p class="fine-print"><b>Bold</b> = your word, <span class="auto-sample">grey</span> = automatic, 💡 = has a clue, +2 = synonyms accepted, 🔴 = being played now. Days start first in <span id="first-zone-name">India</span>.</p>
+                    </div>
+
+                    <div class="admin-panel day-editor" id="day-editor">
+                        <div class="editor-date">
+                            <button type="button" id="day-prev" class="icon-button" aria-label="Previous day">‹</button>
+                            <div class="editor-date-text">
+                                <div class="editor-label"><span class="step">2</span> You are editing</div>
+                                <div id="date-relative" class="date-relative" aria-live="polite"></div>
+                                <div id="date-when" class="date-when"></div>
+                            </div>
+                            <button type="button" id="day-next" class="icon-button" aria-label="Next day">›</button>
+                        </div>
+                        <div class="editor-body">
+                            <div class="date-row">
+                                <button type="button" id="date-today-button" class="date-chip">Today</button>
+                                <button type="button" id="date-tomorrow-button" class="date-chip">Tomorrow</button>
+                                <input type="date" id="word-date" aria-label="Jump to a date">
+                            </div>
+                            <div id="date-timing" class="date-timing" style="display: none;"></div>
+                            <div id="entry-status" class="entry-status"></div>
+
+                            <div class="form-group">
+                                <label for="new-word">Word</label>
+                                <input type="text" id="new-word" placeholder="Leave empty for the automatic word">
+                                <div id="word-units" class="field-help" aria-live="polite"></div>
+                            </div>
+                            <div class="form-group">
+                                <label for="hint-input">💡 Clue</label>
+                                <textarea id="hint-input" rows="3" placeholder="Telugu clue. (English clue.)"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="also-accept-input">Also accept as correct</label>
+                                <input type="text" id="also-accept-input" placeholder="Synonyms, comma separated, same length">
+                            </div>
+                            <div id="unsaved-note" class="unsaved-note" hidden>● Unsaved changes</div>
+                            <div class="editor-actions">
+                                <button id="set-word-button">Save</button>
+                                <button id="delete-entry-button" class="danger-button" style="display: none;">Remove</button>
+                            </div>
+                            <div id="word-message" class="success-message" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <details class="admin-panel fold">
+                        <summary>What players see today</summary>
+                        <div id="current-word" class="word-display">Loading...</div>
+                        <p id="current-word-meta" class="fine-print"></p>
+                    </details>
+
+                    <details class="admin-panel fold">
+                        <summary>Full schedule &amp; history</summary>
+                        <p class="fine-print">Tap an entry to edit it.</p>
+                        <div id="word-history" class="word-history"><p>Loading word history...</p></div>
+                    </details>
+                </section>
+
+                <!-- Batch: many words at once, into empty days -->
+                <section id="tab-batch" role="tabpanel" aria-labelledby="tabbtn-batch" hidden>
+                    <div class="admin-panel">
+                        <h2>Schedule many words at once</h2>
+                        <p>Each word goes into the next empty day. Days that already have something are never changed.</p>
+                        <div class="form-group">
+                            <label for="batch-file">Choose a word file</label>
+                            <input type="file" id="batch-file" accept=".txt,.csv,text/plain">
+                        </div>
+                        <div class="form-group">
+                            <label for="batch-input">or paste it here (edit freely)</label>
+                            <textarea id="batch-input" rows="8" placeholder="word | synonym, synonym | clue&#10;2027-01-15 | word | | clue for a fixed date"></textarea>
+                            <div class="field-help">One word per line: <code>word | also accept | clue</code>. Start a line with a date to fix its day.</div>
+                        </div>
+                        <button type="button" id="batch-check">Check the list</button>
+                        <div id="batch-preview" class="batch-preview"></div>
+                        <button type="button" id="batch-save" hidden>Schedule</button>
+                        <div id="batch-message" class="success-message" aria-live="polite"></div>
+                    </div>
+                </section>
+
+                <section id="tab-players" role="tabpanel" aria-labelledby="tabbtn-players" hidden>
+                    <div class="admin-panel">
+                        <h2>Players</h2>
+                        <div id="player-summary" class="player-summary">Loading...</div>
+                        <div class="stats-table-wrap"><table id="player-table" class="player-table"></table></div>
+                        <p class="fine-print">Counted per device per day, by each player's own date. No names, emails or IDs are stored. "Came back" = played yesterday too.</p>
+                    </div>
+                </section>
+
+                <section id="tab-dictionary" role="tabpanel" aria-labelledby="tabbtn-dictionary" hidden>
                 <!-- Word Management Section -->
                 <div class="admin-panel">
-                    <h2>Word Dictionary Management</h2>
+                    <h2>Dictionary</h2>
+                    <p class="fine-print">Extra words players can guess without the "not in dictionary" note. This list is public, so don't add upcoming answers here. Scheduled words are accepted automatically on their day.</p>
                     <p><strong>Base Dictionary:</strong> <span id="base-word-count">0</span> words</p>
                     <p><strong>Custom Words:</strong> <span id="custom-word-count">0</span> words</p>
                     <p><strong>Total:</strong> <span id="total-word-count">0</span> words</p>
@@ -189,8 +594,9 @@
                     </div>
                     <button id="clear-custom-words-button" style="background-color: #e74c3c; margin-top: 10px;">Clear All Custom Words</button>
                 </div>
+                </section>
 
-                <button id="logout-button">Logout</button>
+                <button id="logout-button" class="quiet-button">Sign out</button>
             </div>
         </main>
     </div>
@@ -198,6 +604,7 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
     <!-- Firebase config and operations -->
     <script src="js/firebase-config.js"></script>
@@ -206,6 +613,7 @@
     <!-- App scripts -->
     <script src="js/telugu-utils.js"></script>
     <script src="js/word-list.js"></script>
+    <script src="js/daily-challenge.js"></script>
     <script src="js/admin.js"></script>
 </body>
 </html>

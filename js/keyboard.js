@@ -161,12 +161,24 @@ const TeluguKeyboard = (function() {
         backspaceKey.setAttribute('aria-label', 'Backspace');
         functionRow.appendChild(backspaceKey);
         
-        // Space key
-        const spaceKey = document.createElement('button');
-        spaceKey.className = 'key extra-wide';
-        spaceKey.dataset.char = ' ';
-        spaceKey.textContent = 'Space';
-        functionRow.appendChild(spaceKey);
+        // Switch to the phone's own keyboard, or to English letters. These
+        // replace the Space key: answers are single words.
+        const phoneKey = document.createElement('button');
+        phoneKey.className = 'key level-key';
+        phoneKey.dataset.action = 'switch-level';
+        phoneKey.dataset.level = 'phone';
+        phoneKey.title = "Use my phone's keyboard";
+        phoneKey.setAttribute('aria-label', "Use my phone's keyboard");
+        phoneKey.textContent = '📱';
+        functionRow.appendChild(phoneKey);
+
+        const levelKey = document.createElement('button');
+        levelKey.className = 'key wide level-key';
+        levelKey.dataset.action = 'switch-level';
+        levelKey.dataset.level = 'learner';
+        levelKey.title = 'Type in English letters instead';
+        levelKey.textContent = 'ABC';
+        functionRow.appendChild(levelKey);
         
         // Enter key
         const enterKey = document.createElement('button');
@@ -179,6 +191,17 @@ const TeluguKeyboard = (function() {
         const sections = keyboardElement.querySelectorAll('.keyboard-section');
         sections.forEach(section => {
             const clonedRow = functionRow.cloneNode(true);
+            // Pollu (్) next to the consonants, so conjuncts like ర్గ can be
+            // built (ర + ్ + గ) without hunting for it on the Signs tab
+            if (section.dataset.section === 'consonants' || section.dataset.section === 'conjuncts') {
+                const polluKey = document.createElement('button');
+                polluKey.className = 'key pollu-key';
+                polluKey.dataset.char = '్';
+                polluKey.title = 'Pollu (్): joins two consonants, e.g. ర + ్ + గ = ర్గ';
+                polluKey.setAttribute('aria-label', 'Pollu (virama)');
+                polluKey.textContent = '◌్';
+                clonedRow.insertBefore(polluKey, clonedRow.children[1]);
+            }
             section.appendChild(clonedRow);
         });
     }
@@ -201,6 +224,9 @@ const TeluguKeyboard = (function() {
         // Tab switching
         const tabs = keyboardElement.querySelectorAll('.keyboard-tab');
         tabs.forEach(tab => {
+            // Skip the toggle button - it has its own handler in main.js
+            if (!tab.dataset.tab) return;
+
             tab.addEventListener('click', () => {
                 showTab(tab.dataset.tab);
             });
@@ -216,6 +242,10 @@ const TeluguKeyboard = (function() {
             if (target.dataset.char) {
                 console.log('Character key pressed:', target.dataset.char);
                 keyHandler(target.dataset.char);
+            }
+            // Switch typing level (handled by onboarding.js)
+            else if (target.dataset.action === 'switch-level') {
+                document.dispatchEvent(new CustomEvent('wordulu:switch-level', { detail: target.dataset.level || 'learner' }));
             }
             // Handle function keys
             else if (target.dataset.action) {
@@ -253,19 +283,22 @@ const TeluguKeyboard = (function() {
     function showTab(tabId) {
         // Update current tab
         currentTab = tabId;
-        
+
         // Update tab styling
         const tabs = keyboardElement.querySelectorAll('.keyboard-tab');
         tabs.forEach(tab => {
             tab.classList.toggle('active', tab.dataset.tab === tabId);
         });
-        
+
         // Show/hide sections
         const sections = keyboardElement.querySelectorAll('.keyboard-section');
         sections.forEach(section => {
-            section.classList.toggle('active', section.dataset.section === tabId);
+            const isActive = section.dataset.section === tabId;
+            section.classList.toggle('active', isActive);
+            // Explicitly set display style to override any inline styles from toggle button
+            section.style.display = isActive ? 'block' : 'none';
         });
-        
+
         // Hide combination panel when switching tabs
         combinationPanel.style.display = 'none';
     }
@@ -329,8 +362,9 @@ const TeluguKeyboard = (function() {
     function positionCombinationPanel(targetElement) {
         const rect = targetElement.getBoundingClientRect();
         
-        // Position panel above the key, considering that keyboard is now fixed
-        combinationPanel.style.position = 'absolute';
+        // Position panel above the key using viewport coordinates, so it works
+        // regardless of where the keyboard sits in the page layout
+        combinationPanel.style.position = 'fixed';
         combinationPanel.style.left = rect.left + 'px';
         combinationPanel.style.bottom = (window.innerHeight - rect.top + 10) + 'px';
         
