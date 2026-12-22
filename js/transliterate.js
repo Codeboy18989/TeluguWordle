@@ -79,9 +79,13 @@ const TeluguTranslit = (function() {
     function toTelugu(latin) {
         const out = [];
         let pending = null; // consonant token waiting for its vowel
+        let repeats = 1;    // how often that consonant was typed in a row
 
         tokens: for (const token of tokenize(latin || '')) {
             if (token.type === 'c') {
+                // Telugu doubles a consonant but never triples it: ammmma -> అమ్మ
+                repeats = token === pending ? repeats + 1 : 1;
+                if (repeats > 2) continue tokens;
                 if (pending) {
                     const isNasal = pending.latin === 'n' || pending.latin === 'm';
                     if (isNasal && afterVowel(out) && NASAL_BEFORE.has(token.latin)) {
@@ -182,16 +186,43 @@ const TeluguTranslit = (function() {
      * @param {string} latin
      * @param {number} [wordLength] - only look for a dictionary match once the
      *   word fills this many tiles, so letters don't jump around mid-word
-     * @returns {{literal: string, telugu: string, inDictionary: boolean}}
+     * @returns {{literal: string, telugu: string, shown: string, inDictionary: boolean}}
+     *   telugu: the word if the player stops here; shown: what to display so far
      */
     function bestMatch(latin, wordLength) {
+        const result = findMatch(latin, wordLength);
+        result.shown = showPending(latin, result, wordLength);
+        return result;
+    }
+
+    /**
+     * మ is "ma", so a consonant still waiting for its vowel is shown with a
+     * pollu: amm -> అమ్మ్, then amma -> అమ్మ. Never changes the number of tiles
+     * beyond what the word has room for.
+     */
+    function showPending(latin, { telugu, literal }, wordLength) {
+        const last = tokenize(latin || '').pop();
+        if (!last || last.type !== 'c') return telugu;
+        // Show what was typed, not the guessed word: "an" is అన్, not yet అన్న్
+        if (/[\u0C15-\u0C39]$/.test(telugu)) return literal + VIRAMA;
+        // A last m is ం once it completes the word (samipam -> సమీపం), but
+        // before that a vowel is probably coming (am -> అమ్, on the way to amma)
+        if (last.latin === 'm' && telugu.endsWith(ANUSVARA) && wordLength && unitCount(telugu) < wordLength) {
+            return telugu.slice(0, -1) + 'మ' + VIRAMA;
+        }
+        return telugu;
+    }
+
+    function findMatch(latin, wordLength) {
         const literal = toTelugu(latin);
         if (!literal) return { literal, telugu: '', inDictionary: false };
         if (TeluguWordList.isValidWord(literal)) return { literal, telugu: literal, inDictionary: true };
 
         const units = unitCount(literal);
         if (wordLength && units !== wordLength) return { literal, telugu: literal, inDictionary: false };
-        const candidates = getIndex().get(looseKey(literal)) || [];
+        // "kal" may be a loose కల, but not a word whose last vowel wasn't typed
+        const openEnded = /[^aeiouAEIOU]$/.test(latin);
+        const candidates = (getIndex().get(looseKey(literal)) || []).filter(word => !openEnded || !word.endsWith('ా'));
         let best = null;
         let bestScore = Infinity;
         for (const word of candidates) {

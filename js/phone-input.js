@@ -84,23 +84,23 @@ const PhoneInput = (function() {
     /**
      * Work out the Telugu word from what is in the box.
      * Telugu letters pass straight through; English letters are transliterated.
-     * @returns {{telugu: string, fromLatin: boolean, inDictionary: boolean}}
+     * @returns {{telugu: string, shown: string, fromLatin: boolean, inDictionary: boolean}}
      */
     function read(value) {
         if (TELUGU_CHAR.test(value)) {
             // Keep only Telugu (plus the joiners some keyboards use)
             const telugu = TeluguUtils.normalizeTeluguText(value.replace(/[^\u0C00-\u0C7F\u200C\u200D]/g, ''));
-            return { telugu, fromLatin: false, inDictionary: TeluguWordList.isValidWord(telugu) };
+            return { telugu, shown: telugu, fromLatin: false, inDictionary: TeluguWordList.isValidWord(telugu) };
         }
         const latin = value.replace(/[^a-zA-Z]/g, '');
-        if (!latin) return { telugu: '', fromLatin: false, inDictionary: false };
+        if (!latin) return { telugu: '', shown: '', fromLatin: false, inDictionary: false };
         const match = TeluguTranslit.bestMatch(latin, TeluguWordle.getWordLength());
-        return { telugu: match.telugu, fromLatin: true, inDictionary: match.inDictionary };
+        return { telugu: match.telugu, shown: match.shown, fromLatin: true, inDictionary: match.inDictionary && match.shown === match.telugu };
     }
 
     function update() {
         const result = read(field.value);
-        fits = TeluguWordle.setGuessText(result.telugu) || !result.telugu;
+        fits = TeluguWordle.setGuessText(result.telugu, result.shown) || !result.telugu;
         if (!fits) {
             // Too many letters for the grid: show the first ones and say so
             const units = TeluguUtils.splitTeluguWord(result.telugu);
@@ -121,7 +121,7 @@ const PhoneInput = (function() {
         }
         element.classList.remove('is-empty');
         const units = TeluguUtils.splitTeluguWord(result.telugu).length;
-        previewEl.textContent = result.fromLatin ? `${value.replace(/[^a-zA-Z]/g, '')} → ${result.telugu}` : result.telugu;
+        previewEl.textContent = result.fromLatin ? `${value.replace(/[^a-zA-Z]/g, '')} → ${result.shown}` : result.telugu;
         noteEl.textContent = !fits ? `${units}/${length}: చాలా పొడవు · too long`
             : `${units}/${length}${result.inDictionary ? ' ✓' : ''}`;
     }

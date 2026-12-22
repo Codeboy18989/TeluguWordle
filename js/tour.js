@@ -15,8 +15,8 @@ const Tour = (function() {
 
     // Each guess: the English letters to type, and the tiles after each one
     const GUESSES = [
-        { latin: 'anna', meaning: 'brother', frames: [['అ'], ['అ', 'న'], ['అ', 'న్న'], ['అ', 'న్న']], statuses: ['correct', 'absent'] },
-        { latin: 'amma', meaning: 'mother', frames: [['అ'], ['అ', 'మ'], ['అ', 'మ్మ'], ['అ', 'మ్మ']], statuses: ['correct', 'correct'] }
+        { latin: 'anna', meaning: 'brother', frames: [['అ'], ['అ', 'న్'], ['అ', 'న్న్'], ['అ', 'న్న']], statuses: ['correct', 'absent'] },
+        { latin: 'amma', meaning: 'mother', frames: [['అ'], ['అ', 'మ్'], ['అ', 'మ్మ్'], ['అ', 'మ్మ']], statuses: ['correct', 'correct'] }
     ];
 
     let root = null;

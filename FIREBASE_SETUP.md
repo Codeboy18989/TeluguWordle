@@ -50,7 +50,7 @@ What the rules do:
 5. Refresh `admin.html`. You now see the admin panel
 
 ### 3d. Schedule words
-In the admin panel, choose a date and enter a word, a hint, or both:
+In the admin page's **Words** table, click a day's word or clue to edit it:
 - **Word + hint**: that word is the answer for everyone that day
 - **Hint only**: players get the automatic word, plus your hint
 - **Nothing scheduled**: players get an automatic word picked from the target
@@ -65,6 +65,10 @@ dailyWords/2026-11-12
   updatedAt: timestamp
   updatedBy: "<admin uid>"
 ```
+
+Private notes and undated ideas live in `tracker/note-{date}` and `tracker/idea-{id}`,
+which only admins can read. If the page says they are not switched on, publish the
+latest `firestore.rules` again (Step 3b).
 
 Words and hints saved by the old browser-only admin page show up in a
 "Move browser-saved words to Firestore" box the first time you sign in on that

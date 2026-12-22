@@ -47,6 +47,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // The admin's private notes (note-YYYY-MM-DD) and undated words (idea-*).
+    // Never readable by players: they'd give away future answers.
+    match /tracker/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Privacy-friendly daily totals: stats/{YYYY-MM-DD} = { visitors: 12, ... }
     // Players can only add to known counters (no names, IDs or other data);
     // only admins can read them. See js/analytics.js.

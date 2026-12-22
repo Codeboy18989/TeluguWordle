@@ -30,7 +30,8 @@ const TeluguWordList = (function() {
      */
     const baseWordList = [
         // Family & People (Expanded)
-        'అమ్మా', // Mother
+        'అమ్మ', // Mother
+        'అమ్మా', // Mother (calling her)
         'నాన్న', // Father
         'తల్లి', // Mother (formal)
         'తండ్రి', // Father (formal)
