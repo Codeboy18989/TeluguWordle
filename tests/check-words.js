@@ -126,9 +126,28 @@ if (!reference) {
     console.log(`  compared ${compared} words`);
 }
 
+/** Spell a Telugu word in the English letters that make it exactly */
+function toLatin(word) {
+    const LETTERS = { 'అ': 'a', 'ఆ': 'A', 'ఇ': 'i', 'ఈ': 'I', 'ఉ': 'u', 'ఊ': 'U', 'ఎ': 'e', 'ఏ': 'E', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'O', 'ఔ': 'au',
+        'ా': 'A', 'ి': 'i', 'ీ': 'I', 'ు': 'u', 'ూ': 'U', 'ె': 'e', 'ే': 'E', 'ై': 'ai', 'ొ': 'o', 'ో': 'O', 'ౌ': 'au', 'ం': 'M', 'ః': 'H',
+        'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'చ': 'c', 'ఛ': 'Ch', 'జ': 'j', 'ఝ': 'jh', 'ట': 'T', 'ఠ': 'Th', 'డ': 'D', 'ఢ': 'Dh', 'ణ': 'N',
+        'త': 't', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n', 'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm', 'య': 'y', 'ర': 'r', 'ల': 'l',
+        'ళ': 'L', 'వ': 'v', 'శ': 'sh', 'ష': 'Sh', 'స': 's', 'హ': 'h' };
+    let latin = '';
+    [...word].forEach((ch, i, all) => {
+        if (ch === '్') return;
+        latin += LETTERS[ch] || '';
+        // A consonant with no sign after it has its built-in "a"
+        if (/[క-హ]/.test(ch) && !/[ా-్]/.test(all[i + 1] || '')) latin += 'a';
+    });
+    return latin;
+}
+
 section('5. English letters -> Telugu');
 const TYPING = {
     amma: 'అమ్మ',
+    ammaa: 'అమ్మా',
+    ammmma: 'అమ్మ',      // never three in a row
     manchi: 'మంచి',
     telugu: 'తెలుగు',
     samipam: 'సమీపం',   // forgiving match: సమిపం isn't a word, సమీపం is
@@ -138,9 +157,34 @@ const TYPING = {
 };
 for (const [latin, expected] of Object.entries(TYPING)) {
     const result = silently(() => TeluguTranslit.bestMatch(latin, splitTeluguWord(expected).length));
-    // అమ్మ isn't in the dictionary but అమ్మా is, so accept either
-    const ok = result.telugu === expected || (latin === 'amma' && result.telugu === 'అమ్మా');
-    if (!ok) fail(`"${latin}": got ${result.telugu}, expected ${expected}`);
+    if (result.telugu !== expected) fail(`"${latin}": got ${result.telugu}, expected ${expected}`);
+}
+
+section('6. What the tiles show while typing');
+// మ is "ma": until the vowel is typed, the consonant carries a pollu
+const SHOWN = [
+    ['amma', 2, 'అ అమ్ అమ్మ్ అమ్మ'],
+    ['anna', 2, 'అ అన్ అన్న్ అన్న'],
+    ['kampu', 2, 'క్ క కమ్ కంప్ కంపు'],
+    ['nagaram', 3, 'న్ న నగ్ నగ నగర్ నగర నగరం'],
+    ['pEpar', 3, 'ప్ పే పేప్ పేప పేపర్']
+];
+for (const [latin, length, expected] of SHOWN) {
+    const actual = [...latin].map((_, i) => silently(() => TeluguTranslit.bestMatch(latin.slice(0, i + 1), length)).shown).join(' ');
+    if (actual !== expected) fail(`"${latin}": got ${actual}, expected ${expected}`);
+}
+// The pollu must never need a tile the word doesn't have
+// (ృ has no English spelling yet, so words like అదృష్టం are left out)
+for (const word of allWords.filter(w => !w.includes('ృ'))) {
+    const latin = silently(() => toLatin(word));
+    const length = splitTeluguWord(word).length;
+    for (let i = 1; i <= latin.length; i++) {
+        const { telugu, shown } = silently(() => TeluguTranslit.bestMatch(latin.slice(0, i), length));
+        const [a, b] = [splitTeluguWord(telugu).length, splitTeluguWord(shown).length];
+        if (a <= length && b > length) fail(`"${latin.slice(0, i)}" shows ${shown}, too long for ${length}`);
+    }
+    const end = silently(() => TeluguTranslit.bestMatch(latin, length));
+    if (end.telugu !== word) fail(`"${latin}": got ${end.telugu}, expected ${word}`);
 }
 
 console.log(failures ? `\n${failures} problem(s) found` : '\nAll checks passed');

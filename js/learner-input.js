@@ -118,7 +118,7 @@ const LearnerInput = (function() {
         if (key === 'backspace') {
             if (!buffer) return;
             buffer = buffer.slice(0, -1);
-            TeluguWordle.setGuessText(match(buffer).telugu);
+            showInTiles(buffer);
             render();
             return;
         }
@@ -126,7 +126,7 @@ const LearnerInput = (function() {
 
         const next = buffer + key;
         // Refuse a letter that would need more tiles than the word has
-        if (TeluguWordle.setGuessText(match(next).telugu)) {
+        if (showInTiles(next)) {
             buffer = next;
         } else {
             flash();
@@ -154,7 +154,7 @@ const LearnerInput = (function() {
             // Teach what the capitals do while Shift is on
             const result = buffer ? match(buffer) : null;
             latinEl.textContent = buffer;
-            teluguEl.textContent = result ? result.telugu : '';
+            teluguEl.textContent = result ? result.shown : '';
             noteEl.textContent = SHIFT_NOTE;
             element.classList.toggle('is-empty', !buffer);
             return;
@@ -169,8 +169,13 @@ const LearnerInput = (function() {
         const result = match(buffer);
         element.classList.remove('is-empty');
         latinEl.textContent = buffer;
-        teluguEl.textContent = result.telugu;
-        noteEl.textContent = result.inDictionary ? '✓' : '';
+        teluguEl.textContent = result.shown;
+        noteEl.textContent = result.inDictionary && result.shown === result.telugu ? '✓' : '';
+    }
+
+    function showInTiles(latin) {
+        const { telugu, shown } = match(latin);
+        return TeluguWordle.setGuessText(telugu, shown);
     }
 
     function match(latin) {

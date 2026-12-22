@@ -400,14 +400,16 @@ const TeluguWordle = (function() {
      * Replace the whole current guess (used by the Learner level, which
      * converts English letters to Telugu as the player types).
      * @param {string} text - Telugu text for the current row
+     * @param {string} [shown] - what the tiles show while a letter is half
+     *   typed (అమ్మ్ for "amm"); the guess itself is always `text`
      * @returns {boolean} false if it doesn't fit (too long) or input is paused
      */
-    function setGuessText(text) {
+    function setGuessText(text, shown) {
         if (state.gameStatus !== 'playing' || state.revealingRow) return false;
         text = text || '';
         if (TeluguUtils.splitTeluguWord(text).length > state.targetWordParts.length) return false;
         state.currentGuess = text;
-        updateCurrentRow();
+        updateCurrentRow(shown || text);
         saveGameState();
         return true;
     }
@@ -440,8 +442,8 @@ const TeluguWordle = (function() {
     /**
      * Update the display of the current guess row
      */
-    function updateCurrentRow() {
-        const currentGuessParts = TeluguUtils.splitTeluguWord(state.currentGuess);
+    function updateCurrentRow(shown = state.currentGuess) {
+        const currentGuessParts = TeluguUtils.splitTeluguWord(shown);
         const currentRow = state.gameBoard.querySelector(`.row[data-row="${state.currentRow}"]`);
         const tiles = currentRow.querySelectorAll('.tile');
         
@@ -487,6 +489,9 @@ const TeluguWordle = (function() {
             // Show a brief notification, but continue with evaluation
             showNotification('నిఘంటువులో లేదు, కానీ రంగులు చూడండి (Not in dictionary, but check the colors)');
         }
+
+        // The tiles may still show a half-typed letter (అమ్మ్)
+        updateCurrentRow();
 
         // Add to guesses
         state.guesses.push(state.currentGuess);
