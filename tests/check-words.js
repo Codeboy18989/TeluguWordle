@@ -197,5 +197,15 @@ for (const word of allWords) {
     if (end.telugu !== word) fail(`"${latin}": got ${end.telugu}, expected ${word}`);
 }
 
+section('7. Partly right letters (yellow with a green corner)');
+const PARTLY = [
+    ['కి', 'కా', true], ['క్త', 'క్క', true], ['మం', 'మ', true],
+    ['ఏం', 'ఏ', true], ['అ', 'అం', true],   // standalone vowels count too
+    ['ఏ', 'ఏ', false], ['ఏం', 'మ', false], ['ఎం', 'ఏ', false]
+];
+for (const [guess, answer, expected] of PARTLY) {
+    if (TeluguUtils.hasSameBaseLetter(guess, answer) !== expected) fail(`${guess} for ${answer}: expected ${expected}`);
+}
+
 console.log(failures ? `\n${failures} problem(s) found` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
