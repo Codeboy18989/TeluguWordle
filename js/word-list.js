@@ -732,11 +732,19 @@ const TeluguWordList = (function() {
         return [];
     }
 
+    // Today's answer and its accepted synonyms, added once the puzzle loads.
+    // Scheduled words don't have to be in the public dictionary beforehand
+    // (that would give upcoming answers away).
+    let puzzleWords = [];
+    function setPuzzleWords(words) {
+        puzzleWords = (words || []).filter(Boolean);
+    }
+
     // Getter for combined word list (base + custom from localStorage + Firestore)
     function getAllWords() {
         const customWords = getCustomWords();
         // Combine base + localStorage custom + Firestore words
-        return [...baseWordList, ...customWords, ...firestoreWordsList];
+        return [...baseWordList, ...customWords, ...firestoreWordsList, ...puzzleWords];
     }
 
     // Expose base list for admin to check duplicates
@@ -923,6 +931,7 @@ const TeluguWordList = (function() {
         getWordOfDay,
         getAllWords,  // Get combined base + custom + Firestore words
         getCustomWords,  // Get only localStorage custom words
+        setPuzzleWords,  // Today's answer + synonyms, always accepted
         initFirestoreWords  // Initialize Firestore words on page load
     };
 })();

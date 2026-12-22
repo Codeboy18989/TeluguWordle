@@ -45,12 +45,16 @@
         document.getElementById('not-admin-logout').addEventListener('click', handleLogout);
         setWordButton.addEventListener('click', handleSaveEntry);
         deleteEntryButton.addEventListener('click', handleDeleteEntry);
-        wordDateInput.addEventListener('change', loadSelectedEntry);
+        wordDateInput.addEventListener('change', () => selectDate(wordDateInput.value));
         document.getElementById('migrate-button').addEventListener('click', handleMigrateLegacy);
         document.getElementById('copy-uid-button').addEventListener('click', () => {
             navigator.clipboard.writeText(currentUser ? currentUser.uid : '');
             document.getElementById('copy-uid-button').textContent = 'Copied!';
         });
+
+        setupTabs();
+        setupEditor();
+        setupBatch();
 
         // Word management listeners
         const addManualWordButton = document.getElementById('add-manual-word-button');
@@ -208,10 +212,91 @@
     }
 
     function setDateOffset(days) {
-        const d = new Date();
-        d.setDate(d.getDate() + days);
-        wordDateInput.value = DailyChallenge.getDateKey(d);
+        selectDate(addDays(DailyChallenge.getDateKey(), days));
+    }
+
+    function addDays(dateKey, days) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        return DailyChallenge.getDateKey(new Date(y, m - 1, d + days));
+    }
+
+    /** "Thu 24 Dec" */
+    function shortDate(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    // ------------------------------------------------------------------
+    // Tabs, and the "you are editing this day" editor
+    // ------------------------------------------------------------------
+    const TAB_KEY = 'wordulu_admin_tab';
+    const PLANNER_DAYS = 14;
+    let plannerPage = 0;       // 0 = the two weeks from yesterday, 1 = the next two...
+    let deadlineDays = [];     // the first page, which the deadline banner needs
+    let editorDate = '';       // the day the form fields belong to
+    let editorSaved = '';      // the form as last loaded or saved
+
+    function setupTabs() {
+        const tabs = [...document.querySelectorAll('[data-tab]')];
+        const show = (name, focus) => {
+            tabs.forEach(tab => {
+                const on = tab.dataset.tab === name;
+                tab.setAttribute('aria-selected', on ? 'true' : 'false');
+                tab.tabIndex = on ? 0 : -1;
+                if (on && focus) tab.focus();
+                document.getElementById(`tab-${tab.dataset.tab}`).hidden = !on;
+            });
+            try { sessionStorage.setItem(TAB_KEY, name); } catch (e) { /* private mode */ }
+        };
+        tabs.forEach((tab, i) => {
+            tab.addEventListener('click', () => show(tab.dataset.tab));
+            tab.addEventListener('keydown', event => {
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (step) show(tabs[(i + step + tabs.length) % tabs.length].dataset.tab, true);
+            });
+        });
+        let saved = null;
+        try { saved = sessionStorage.getItem(TAB_KEY); } catch (e) { /* private mode */ }
+        show(tabs.some(t => t.dataset.tab === saved) ? saved : 'schedule');
+    }
+
+    function formSnapshot() {
+        return JSON.stringify([newWordInput.value.trim(), hintInput.value.trim(), alsoAcceptInput.value.trim()]);
+    }
+
+    function hasUnsavedChanges() {
+        return !!editorDate && formSnapshot() !== editorSaved;
+    }
+
+    /** Switch the editor to another day, without silently losing typed changes. */
+    function selectDate(dateKey, { scroll = false } = {}) {
+        if (!dateKey) { wordDateInput.value = editorDate; return; }
+        if (dateKey !== editorDate && hasUnsavedChanges() &&
+            !confirm(`You have unsaved changes for ${shortDate(editorDate)}.\n\nLeave them and open ${shortDate(dateKey)}?`)) {
+            wordDateInput.value = editorDate;
+            return;
+        }
+        wordDateInput.value = dateKey;
         loadSelectedEntry();
+        if (scroll) document.getElementById('day-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function setupEditor() {
+        document.getElementById('day-prev').addEventListener('click', () => selectDate(addDays(wordDateInput.value, -1)));
+        document.getElementById('day-next').addEventListener('click', () => selectDate(addDays(wordDateInput.value, 1)));
+        document.getElementById('planner-prev').addEventListener('click', () => { plannerPage--; loadPlanner(); });
+        document.getElementById('planner-next').addEventListener('click', () => { plannerPage++; loadPlanner(); });
+        [newWordInput, hintInput, alsoAcceptInput].forEach(input => input.addEventListener('input', renderUnsaved));
+        window.addEventListener('beforeunload', event => {
+            if (hasUnsavedChanges()) event.preventDefault();
+        });
+    }
+
+    function renderUnsaved() {
+        document.getElementById('unsaved-note').hidden = !hasUnsavedChanges();
+        const units = TeluguUtils.splitTeluguWord(TeluguUtils.normalizeTeluguText(newWordInput.value.trim()));
+        document.getElementById('word-units').textContent = newWordInput.value.trim()
+            ? `${units.join(' · ')}  =  ${units.length} letters` : '';
     }
 
     /**
@@ -295,7 +380,7 @@
             const playing = win.starts.filter(s => s.start.getTime() <= now).map(s => s.zone.name);
             box.innerHTML = '';
             const strong = document.createElement('strong');
-            strong.textContent = '⚠️ Live now.';
+            strong.textContent = '🔴 Live now.';
             box.appendChild(strong);
             box.appendChild(document.createTextNode(
                 ` Being played in ${playing.join(', ')}. Hint changes show up right away; ` +
@@ -319,7 +404,7 @@
         const firstZone = document.getElementById('first-zone-name');
         if (firstZone) firstZone.textContent = win.firstZone.name;
 
-        const known = plannerDays.find(d => d.dateKey === dateKey);
+        const known = deadlineDays.find(d => d.dateKey === dateKey);
         const data = known ? known.data : undefined;
         const word = data && data.word;
         const hint = data && data.hint;
@@ -349,16 +434,26 @@
         }
         box.appendChild(status);
 
+        // One tap to the day that needs attention
+        if (dateKey !== wordDateInput.value) {
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'link-button';
+            open.textContent = `Open ${shortDate(dateKey)} →`;
+            open.addEventListener('click', () => selectDate(dateKey));
+            box.appendChild(open);
+        }
+
         const small = document.createElement('small');
         small.textContent = `Set it before ${formatBoth(win.start)}, when it starts in ${win.firstZone.name}.`;
         box.appendChild(small);
     }
 
-    // 7-day strip: yesterday to 5 days ahead, so the live days are visible
+    // Two-week calendar: starts yesterday, so the live days are visible
     async function loadPlanner() {
         const keys = [];
-        let key = DailyChallenge.previousDateKey(DailyChallenge.getDateKey());
-        for (let i = 0; i < 7; i++) { keys.push(key); key = DailyChallenge.nextDateKey(key); }
+        let key = addDays(DailyChallenge.getDateKey(), -1 + plannerPage * PLANNER_DAYS);
+        for (let i = 0; i < PLANNER_DAYS; i++) { keys.push(key); key = DailyChallenge.nextDateKey(key); }
         try {
             const docs = await Promise.all(keys.map(k => dailyDoc(k).get()));
             plannerDays = keys.map((k, i) => ({ dateKey: k, data: docs[i].exists ? docs[i].data() : null }));
@@ -367,7 +462,10 @@
             const planner = document.getElementById('week-planner');
             if (planner) planner.textContent = describeError(error);
         }
+        const range = document.getElementById('planner-range');
+        if (range) range.textContent = `${shortDate(keys[0])} – ${shortDate(keys[keys.length - 1])}`;
         renderPlanner();
+        if (plannerPage === 0) deadlineDays = plannerDays;
         renderDeadline();
     }
 
@@ -395,15 +493,12 @@
             word.title = data && data.word ? 'Scheduled' : 'Automatic word';
             const info = document.createElement('div');
             info.className = 'pd-state';
-            const icon = state === 'upcoming' ? '✏️' : state === 'live' ? '⚠️ live' : '🔒';
-            info.textContent = `${icon} ${data && data.hint ? '💡' : 'no hint'}`;
+            const icon = state === 'upcoming' ? '' : state === 'live' ? '🔴 live' : '🔒';
+            const extras = data && Array.isArray(data.alsoAccept) ? data.alsoAccept.length : 0;
+            info.textContent = `${icon} ${data && data.hint ? '💡' : 'no clue'}${extras ? ` +${extras}` : ''}`;
 
             cell.append(top, word, info);
-            cell.addEventListener('click', () => {
-                wordDateInput.value = dateKey;
-                loadSelectedEntry();
-                wordDateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
+            cell.addEventListener('click', () => selectDate(dateKey, { scroll: true }));
             planner.appendChild(cell);
         });
     }
@@ -412,8 +507,10 @@
         const label = document.getElementById('date-relative');
         if (!wordDateInput.value) { label.textContent = ''; return; }
         const { days, text } = describeDate(wordDateInput.value);
-        label.textContent = text;
-        label.style.color = days === 0 ? '#2e7d32' : days < 0 ? '#888' : '#5B2DAA';
+        label.textContent = shortDate(wordDateInput.value);
+        document.getElementById('date-when').textContent = text.split(',')[0];
+        setWordButton.textContent = `Save for ${shortDate(wordDateInput.value)}`;
+        document.getElementById('day-editor').dataset.state = dateState(wordDateInput.value).state;
         document.getElementById('date-today-button').classList.toggle('active', days === 0);
         document.getElementById('date-tomorrow-button').classList.toggle('active', days === 1);
         renderDateTiming();
@@ -425,6 +522,7 @@
     async function loadSelectedEntry({ keepMessage = false } = {}) {
         const dateKey = wordDateInput.value;
         if (!keepMessage) wordMessage.textContent = '';
+        editorDate = '';
         renderDateLabel();
         if (!dateKey) return;
 
@@ -432,15 +530,20 @@
         selectedEntryData = undefined;
         try {
             const doc = await dailyDoc(dateKey).get();
+            if (wordDateInput.value !== dateKey) return; // moved on to another day meanwhile
             const data = doc.exists ? doc.data() : null;
             selectedEntryData = data;
             newWordInput.value = (data && data.word) || '';
             hintInput.value = (data && data.hint) || '';
             alsoAcceptInput.value = (data && Array.isArray(data.alsoAccept)) ? data.alsoAccept.join(', ') : '';
             deleteEntryButton.style.display = data ? 'inline-block' : 'none';
+            editorDate = dateKey;
+            editorSaved = formSnapshot();
+            renderUnsaved();
+            renderDeadline();
             entryStatus.textContent = data
-                ? 'Something is already scheduled for this date. Editing it will replace it.'
-                : `Nothing scheduled yet. Players will get the automatic word: ${TeluguWordList.getWordOfDay(dateKey)}`;
+                ? (data.word ? 'Saved for this day. Saving again replaces it.' : `Automatic word ${TeluguWordList.getWordOfDay(dateKey)}, with your clue.`)
+                : `Nothing saved yet. Players get the automatic word: ${TeluguWordList.getWordOfDay(dateKey)}`;
         } catch (error) {
             entryStatus.textContent = describeError(error);
         }
@@ -453,8 +556,10 @@
     function validateDailyWord(rawWord) {
         const word = TeluguUtils.normalizeTeluguText(rawWord);
 
-        if (!TeluguWordList.isValidWord(word)) {
-            return { ok: false, error: `"${rawWord}" is not in the word dictionary. Add it under Word Dictionary Management first, so players can type it as a guess.` };
+        // It doesn't have to be in the dictionary: the game accepts each day's
+        // answer on its day, and adding it early would give it away
+        if (!TeluguUtils.isTeluguWord(word)) {
+            return { ok: false, error: `"${rawWord}" isn't Telugu text. Type the word in Telugu.` };
         }
 
         const units = TeluguUtils.splitTeluguWord(word).length;
@@ -585,6 +690,184 @@
     }
 
     // ------------------------------------------------------------------
+    // Add a batch: one line per word, scheduled into the empty days
+    //   date (optional) | word | also accept | clue
+    // ------------------------------------------------------------------
+    let batchPlan = [];
+
+    function setupBatch() {
+        const input = document.getElementById('batch-input');
+        document.getElementById('batch-file').addEventListener('change', async event => {
+            const file = event.target.files[0];
+            if (!file) return;
+            input.value = await file.text();
+            event.target.value = '';
+            previewBatch();
+        });
+        document.getElementById('batch-check').addEventListener('click', previewBatch);
+        document.getElementById('batch-save').addEventListener('click', saveBatch);
+        // An edited list has to be checked again before it can be scheduled
+        input.addEventListener('input', () => renderBatch([]));
+    }
+
+    function parseBatch(text) {
+        return text.replace(/^\uFEFF/, '').split(/\r?\n/).map(line => line.trim())
+            .filter(line => line && !line.startsWith('#'))
+            .map(line => {
+                const cells = line.split('|').map(cell => cell.trim());
+                const pinned = /^\d{4}-\d{2}-\d{2}$/.test(cells[0]) ? cells.shift() : (cells[0] === '' ? (cells.shift(), '') : '');
+                const [rawWord = '', also = '', ...clue] = cells;
+                return { pinned, rawWord, also: also.split(/[,،]+/).map(w => w.trim()).filter(Boolean), hint: clue.join('|').trim() };
+            });
+    }
+
+    /** Check every line and give each good word a day. Existing days are never touched. */
+    async function previewBatch() {
+        const message = document.getElementById('batch-message');
+        const rows = parseBatch(document.getElementById('batch-input').value);
+        if (!rows.length) { showMessage(message, 'Paste some words or choose a file first.', true); return; }
+        showMessage(message, 'Checking the schedule...', false);
+
+        let taken;
+        try {
+            const snapshot = await FirebaseDB.collections.dailyWords()
+                .orderBy(firebase.firestore.FieldPath.documentId(), 'desc').limit(400).get();
+            taken = new Map();
+            snapshot.forEach(doc => taken.set(doc.id, doc.data()));
+        } catch (error) {
+            showMessage(message, describeError(error), true);
+            return;
+        }
+
+        const used = new Map();
+        taken.forEach((data, key) => { if (data.word) used.set(data.word, `Already used on ${shortDate(key)}`); });
+        const free = key => !taken.has(key) && dateState(key).state === 'upcoming';
+        const planned = new Set();
+
+        rows.forEach(row => {
+            row.problems = [];
+            row.notes = [];
+            const result = validateDailyWord(row.rawWord);
+            if (!result.ok) { row.problems.push(result.error); return; }
+            row.word = result.word;
+            row.units = result.units;
+            if (used.has(row.word)) row.problems.push(used.get(row.word));
+            else used.set(row.word, 'Listed twice');
+
+            row.alsoAccept = [];
+            row.also.forEach(raw => {
+                const w = TeluguUtils.normalizeTeluguText(raw);
+                if (w === row.word || row.alsoAccept.includes(w)) return;
+                if (TeluguUtils.isTeluguWord(w) && TeluguUtils.splitTeluguWord(w).length === row.units) row.alsoAccept.push(w);
+                else row.notes.push(`${raw} left out (different length)`);
+            });
+            if (!row.hint) row.notes.push('No clue');
+            if (row.hint.length > 300) row.problems.push('Clue is over 300 characters');
+            const clue = TeluguUtils.normalizeTeluguText(row.hint);
+            if ([row.word, ...row.alsoAccept].some(w => clue.includes(w))) row.problems.push('The clue contains the answer');
+        });
+
+        // Fixed dates first, then fill the gaps in order
+        rows.filter(r => !r.problems.length && r.pinned).forEach(row => {
+            if (free(row.pinned) && !planned.has(row.pinned)) { row.dateKey = row.pinned; planned.add(row.pinned); }
+            else row.notes.push(`${shortDate(row.pinned)} isn't free, moved to the next empty day`);
+        });
+        let key = DailyChallenge.getDateKey();
+        rows.filter(r => !r.problems.length && !r.dateKey).forEach(row => {
+            while (!free(key) || planned.has(key)) key = DailyChallenge.nextDateKey(key);
+            row.dateKey = key;
+            planned.add(key);
+        });
+
+        message.textContent = '';
+        renderBatch(rows);
+    }
+
+    function renderBatch(rows) {
+        const good = rows.filter(r => r.dateKey).sort((a, b) => a.dateKey < b.dateKey ? -1 : 1);
+        const bad = rows.filter(r => !r.dateKey);
+        batchPlan = good;
+        const box = document.getElementById('batch-preview');
+        const save = document.getElementById('batch-save');
+        box.innerHTML = '';
+        save.hidden = !good.length;
+        save.disabled = false;
+        if (!rows.length) return;
+
+        const summary = document.createElement('p');
+        summary.className = 'batch-summary';
+        summary.textContent = good.length
+            ? `${good.length} words ready, ${shortDate(good[0].dateKey)} to ${shortDate(good[good.length - 1].dateKey)}.` +
+              (bad.length ? ` ${bad.length} need fixing and will be skipped.` : '')
+            : 'No words can be scheduled yet.';
+        box.appendChild(summary);
+        save.textContent = `Schedule ${good.length} words`;
+
+        const line = (className, text) => {
+            const el = document.createElement('div');
+            el.className = className;
+            el.textContent = text;
+            return el;
+        };
+        [...bad, ...good].forEach(row => {
+            const item = document.createElement('div');
+            item.className = 'batch-row' + (row.dateKey ? '' : ' bad');
+            item.appendChild(line('br-date', row.dateKey ? shortDate(row.dateKey) : 'Skipped'));
+            const body = document.createElement('div');
+            const word = line('br-word', row.word || row.rawWord || '(no word)');
+            if (row.units) word.appendChild(Object.assign(document.createElement('small'), { textContent: ` ${row.units} letters` }));
+            body.appendChild(word);
+            if (row.alsoAccept && row.alsoAccept.length) body.appendChild(line('br-also', `Also accepts ${row.alsoAccept.join(', ')}`));
+            if (row.hint) body.appendChild(line('br-clue', `💡 ${row.hint}`));
+            row.problems.forEach(text => body.appendChild(line('br-problem', text)));
+            row.notes.forEach(text => body.appendChild(line('br-note', text)));
+            item.appendChild(body);
+            box.appendChild(item);
+        });
+    }
+
+    async function saveBatch() {
+        const message = document.getElementById('batch-message');
+        const save = document.getElementById('batch-save');
+        const plan = batchPlan;
+        if (!plan.length) return;
+        save.disabled = true;
+        showMessage(message, 'Scheduling...', false);
+        try {
+            // Something may have been saved for these days since the check
+            const docs = await Promise.all(plan.map(row => dailyDoc(row.dateKey).get()));
+            if (docs.some(doc => doc.exists) || plan.some(row => dateState(row.dateKey).state !== 'upcoming')) {
+                await previewBatch();
+                showMessage(message, 'The schedule changed since you checked, so the dates were worked out again. Please look them over.', true);
+                return;
+            }
+            const batch = FirebaseDB.db.batch();
+            plan.forEach(row => {
+                const entry = {
+                    word: row.word,
+                    revealAt: firebase.firestore.Timestamp.fromDate(DailyChallenge.revealAtFor(row.dateKey)),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedBy: currentUser.uid
+                };
+                if (row.hint) entry.hint = row.hint;
+                if (row.alsoAccept.length) entry.alsoAccept = row.alsoAccept;
+                batch.set(dailyDoc(row.dateKey), entry);
+            });
+            await batch.commit();
+            document.getElementById('batch-input').value = '';
+            renderBatch([]);
+            showMessage(message, `✅ ${plan.length} words scheduled, ${shortDate(plan[0].dateKey)} to ${shortDate(plan[plan.length - 1].dateKey)}. Open the Schedule tab to edit any day.`, false);
+            loadPlanner();
+            loadWordHistory();
+            if (!hasUnsavedChanges()) loadSelectedEntry();
+        } catch (error) {
+            console.error('Error scheduling the batch:', error);
+            showMessage(message, `Nothing was scheduled. ${describeError(error)}`, true);
+            save.disabled = false;
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Players: daily totals from stats/{date} (see js/analytics.js)
     // ------------------------------------------------------------------
     async function loadPlayerStats() {
@@ -692,11 +975,7 @@
                 item.appendChild(document.createTextNode(word + extras + (data.hint ? ` · 💡 ${data.hint}` : '')));
                 item.style.cursor = 'pointer';
                 item.title = 'Click to edit';
-                item.addEventListener('click', () => {
-                    wordDateInput.value = doc.id;
-                    loadSelectedEntry();
-                    wordDateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                });
+                item.addEventListener('click', () => selectDate(doc.id, { scroll: true }));
                 list.appendChild(item);
             });
             wordHistory.innerHTML = '';

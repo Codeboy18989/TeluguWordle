@@ -1110,6 +1110,7 @@ const TeluguWordle = (function() {
         getShareText,
         showNotification,
         getWordLength: () => state.targetWordParts.length,
+        getProgress: () => ({ status: state.gameStatus, guesses: state.guesses.length }),
         CONFIG
     };
 })();

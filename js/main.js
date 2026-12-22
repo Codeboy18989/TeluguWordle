@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const todaysPuzzle = await DailyChallenge.load();
     console.log(`📅 Puzzle for ${todaysPuzzle.date} (${todaysPuzzle.source})`);
 
+    TeluguWordList.setPuzzleWords([todaysPuzzle.word, ...todaysPuzzle.alsoAccept]);
+
     // Read the saved game before today's game replaces it: it may be
     // yesterday's, which the "yesterday's word" card uses
     const previousGame = GameStorage.loadGameState();
@@ -36,7 +38,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         onSwitchLevel: level => Onboarding.setLevel(level)
     });
 
-    // Typing levels, the how-to (first visit and ? button) and settings
+    // Typing levels, the new-player practice, the how-to (? button), settings
+    Tour.init();
     Onboarding.init();
 
     // Privacy-friendly daily counts (see js/analytics.js)

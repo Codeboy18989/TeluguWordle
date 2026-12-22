@@ -18,10 +18,13 @@ Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telu
 - **Statistics Tracking**: Track games played, win percentage, and guess distribution
 - **Daily Challenge**: One word per day, the same for every player, changing at local midnight. The admin schedules words and optional hints in Firestore; if nothing is scheduled, a word is picked from the date so it's still shared. Streaks count consecutive days
 - **Typing levels**: *Native* uses the Telugu keyboard. *Learner* types in English letters (`amma` → అమ్మ, `samipam` → సమీపం). Capitals give the hard letters (T ట, D డ, N ణ, L ళ); on screen, tap ⇧ ట first. If a learner is close to a real word (vowel length, త/ట and so on), it is matched for them. *My phone's keyboard* puts a text box above the phone's own keyboard: Telugu typed with a Telugu keyboard (Gboard etc.) goes straight in, English letters are turned into Telugu, and the tiles show the word before Enter. The page shrinks to fit above the phone keyboard (`interactive-widget=resizes-content` on Android, a visualViewport fit on iOS). *My phone's keyboard* is the default; the two on-screen keyboards are one tap away (the అ తెలుగు / ABC / 📱 chips and keys) or in ⚙️
+- **New-player practice**: first-time players solve a two-letter puzzle with a pointer on each key, then go straight to today's word. Tips appear one at a time during the first game, and buttons they don't need yet stay hidden
 - **Hint ladder (💡)**: clues unlock one at a time, only when asked for: the day's admin clue (if any), then the first letter after 3 guesses, then the letters without vowel signs after 5. Opened clues stay under the title, and the result screen shows how many were used
 - **Short how-to**: two lines plus a looping example of a real puzzle solved in two guesses (తలుపు → తెలుగు). Shown on the first visit and from the ? button, with the full rules under "More details"
 - **Admin Panel** (`admin.html`): Google sign-in; only accounts in the Firestore `admins` collection can change words (enforced by `firestore.rules`). See `FIREBASE_SETUP.md`
-  - **Plan ahead**: a 7-day strip shows each day's word, whether it has a hint, and whether it is ✏️ safe to edit, ⚠️ live (someone somewhere is playing it) or 🔒 finished. A banner names the next day to prepare and the deadline, in the admin's own time zone and India time (a date starts first in India, about 50 hours before it ends in the US). Changing the answer of a live day asks for confirmation
+  - **Tabs**: Schedule, Add words, Players, Dictionary. The Schedule editor always shows the day being edited, and warns before leaving unsaved changes
+  - **Add words**: paste or upload many words at once (`word | also accept | clue`, optionally starting with a date). Each goes into the next empty day; days that already have something are never changed. Keep word files out of this public repo, they contain upcoming answers
+  - **Plan ahead**: a two-week calendar shows each day's word, whether it has a clue, and whether it is still safe to edit, 🔴 live (someone somewhere is playing it) or 🔒 finished. A banner names the next day to prepare and the deadline, in the admin's own time zone and India time (a date starts first in India, about 50 hours before it ends in the US). Changing the answer of a live day asks for confirmation
 - **Corner badge on yellow**: plain yellow means the letter is elsewhere in the word. Yellow with a small green corner badge means the consonant in that spot is right (the badge shows it) but the vowel sign or conjunct is different. The first time it appears, a tip explains it
 - **Sharing**: the result screen has *WhatsApp లో పంపండి* and *Share* buttons with a spoiler-free grid and a Telugu header (date, score, streak, clues used, link)
 - **Filter coffee**: *ఇది నచ్చితే ఒక ఫిల్టర్ కాఫీ కానివ్వండి* on the result screen opens UPI (India) and Ko-fi (everywhere else). Set the links in `js/site-config.js`; it stays hidden until one is set
@@ -82,6 +85,7 @@ The application follows a modular design pattern with clear separation of concer
   - `analytics.js`: Privacy-friendly daily player counts
   - `community.js`: Share buttons, filter coffee and the WhatsApp channel link
   - `site-config.js`: Links and the site address
+  - `tour.js`: The practice puzzle and first-game tips
   - `onboarding.js`: Typing levels, the how-to with its example animation, settings
   - `game.js`: Core game logic
   - `main.js`: Application entry point
