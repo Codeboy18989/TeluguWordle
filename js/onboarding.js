@@ -1,8 +1,10 @@
 /**
  * onboarding.js
- * - Typing levels: Native (Telugu keyboard) or Learner (English letters)
- * - The short "how to play" with a looping example of a real puzzle being
- *   solved in two guesses (shown on the first visit, and from the ? button)
+ * - Typing levels: the phone's own keyboard, Native (Telugu keyboard) or
+ *   Learner (English letters)
+ * - First visit: starts the hands-on practice puzzle (tour.js)
+ * - The short "how to play" (? button) with a looping example of a real
+ *   puzzle being solved in two guesses
  * - The settings (⚙️) screen, where the typing level can be changed
  */
 
@@ -12,38 +14,34 @@ const Onboarding = (function() {
     const LEVELS = {
         phone: {
             icon: '📱',
+            short: 'My keyboard',
             title: 'నా ఫోన్ కీబోర్డ్',
             subtitle: "My phone's keyboard · Telugu or English"
         },
         native: {
             icon: 'అ',
+            short: 'తెలుగు keys',
             title: 'తెలుగు కీబోర్డ్',
             subtitle: 'Native · Telugu letters'
         },
         learner: {
             icon: 'A',
+            short: 'English keys',
             title: 'English letters',
             subtitle: 'Learner · amma → అమ్మ'
         }
     };
 
-    // The example: today's word is తెలుగు. Guess 1 తలుపు (door), guess 2 తెలుగు.
+    // The example: the word is పడవ (boat). Guess 1 పవనం (breeze) shows all
+    // three colours, guess 2 solves it.
     const DEMO = [
-        { latin: 'talupu', letters: ['త', 'లు', 'పు'], statuses: ['present', 'correct', 'absent'], partials: ['త', null, null],
-          caption: 'త: హల్లు సరైనది (మూలలో), గుర్తు వేరు · లు సరైన చోటు<br><em>Right consonant (in the corner), different vowel sign · right spot</em>' },
-        { latin: 'telugu', letters: ['తె', 'లు', 'గు'], statuses: ['correct', 'correct', 'correct'],
-          caption: '🎉 తెలుగు! రెండో ప్రయత్నంలో గెలిచారు<br><em>Solved in two tries</em>' }
+        { latin: 'pavanam', letters: ['ప', 'వ', 'నం'], statuses: ['correct', 'present', 'absent'],
+          caption: '<b>ప</b> right spot · <b>వ</b> wrong spot · <b>నం</b> not in the word' },
+        { latin: 'padava', letters: ['ప', 'డ', 'వ'], statuses: ['correct', 'correct', 'correct'],
+          caption: '🎉 పడవ (boat). Solved!' }
     ];
 
     let demoRun = 0;
-
-    // Green corner badge on a "right consonant, wrong sign" tile
-    function setPartial(tile, row, j) {
-        const base = row.partials && row.partials[j];
-        if (!base) return;
-        tile.classList.add('partial');
-        tile.dataset.base = base;
-    }
 
     function getLevel() {
         const level = GameStorage.getSettings().inputLevel;
@@ -81,8 +79,6 @@ const Onboarding = (function() {
             option.classList.toggle('selected', selected);
             option.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
-        const demo = document.getElementById('howto-demo');
-        if (demo) demo.classList.toggle('show-latin', level === 'learner');
     }
 
     function renderLevelPickers() {
@@ -154,7 +150,6 @@ const Onboarding = (function() {
             rowEl.querySelectorAll('.tile').forEach((tile, j) => {
                 tile.textContent = DEMO[i].letters[j];
                 tile.className = `tile filled ${DEMO[i].statuses[j]}`;
-                setPartial(tile, DEMO[i], j);
             });
         });
         container.querySelectorAll('.demo-caption').forEach(c => c.classList.add('visible'));
@@ -195,7 +190,7 @@ const Onboarding = (function() {
                 for (let j = 0; j < tiles.length && alive(); j++) {
                     tiles[j].classList.add('reveal');
                     const status = DEMO[i].statuses[j];
-                    setTimeout(() => { tiles[j].classList.add(status); setPartial(tiles[j], DEMO[i], j); }, 150);
+                    setTimeout(() => tiles[j].classList.add(status), 150);
                     await wait(260);
                 }
                 await wait(300);
@@ -223,17 +218,27 @@ const Onboarding = (function() {
             settingsButton.addEventListener('click', () => openModal(document.getElementById('settings-modal')));
         }
 
-        // Closing the first how-to without choosing keeps the phone's keyboard
-        const helpClose = document.querySelector('#help-modal .close-button');
-        if (helpClose) {
-            helpClose.addEventListener('click', () => {
-                if (!hasChosenLevel()) setLevel('phone');
+        // "Try a practice word" in the how-to
+        const practice = document.getElementById('practice-button');
+        if (practice) {
+            practice.addEventListener('click', () => {
+                closeModal(document.getElementById('help-modal'));
+                Tour.start({ practice: true });
             });
         }
 
-        // First visit: show how to play and ask how they'd like to type
-        if (!hasChosenLevel()) {
-            setTimeout(openHelp, 300);
+        // First visit: learn by playing a tiny puzzle, then today's word.
+        // Skipping keeps the phone's own keyboard.
+        const played = TeluguWordle.getProgress().guesses > 0 || GameStorage.getStatistics().gamesPlayed > 0;
+        if (!hasChosenLevel() && !played) {
+            Tour.start({
+                level: getLevel(),
+                levels: LEVELS,
+                onDone: level => {
+                    setLevel(level || 'phone');
+                    Tour.beginFirstGame();
+                }
+            });
         }
     }
 
