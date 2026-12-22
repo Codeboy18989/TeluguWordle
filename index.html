@@ -75,10 +75,29 @@
                 <p id="result-message"></p>
                 <p id="correct-word"></p>
                 <div id="result-stats"></div>
+
+                <!-- Share the spoiler-free grid -->
+                <div class="share-row">
+                    <a id="share-whatsapp" class="share-button whatsapp" href="#" target="_blank" rel="noopener">WhatsApp లో పంపండి</a>
+                    <button type="button" id="share-other" class="share-button other">షేర్ · Share</button>
+                </div>
+
                 <div class="next-word">
                     <div class="next-word-label">తదుపరి పదం (Next word in)</div>
                     <div id="next-word-countdown" class="next-word-countdown">--:--:--</div>
                     <div class="next-word-note">ప్రతిరోజూ అందరికీ ఒకే పదం (Same word for everyone, every day)</div>
+                </div>
+
+                <!-- Filled in from js/site-config.js; hidden until configured -->
+                <a id="channel-link" class="channel-link" href="#" target="_blank" rel="noopener" hidden>📢 రోజూ గుర్తు చేయాలా? WhatsApp ఛానెల్‌లో చేరండి</a>
+                <div id="coffee" class="coffee" hidden>
+                    <button type="button" id="coffee-button" class="coffee-button" aria-expanded="false">☕ ఇది నచ్చితే ఒక ఫిల్టర్ కాఫీ కానివ్వండి</button>
+                    <div id="coffee-options" class="coffee-options" hidden>
+                        <p class="coffee-note">Wordulu ఎప్పటికీ ఉచితమే. మీ కాఫీ దీన్ని నడిపిస్తుంది 🙏<br><em>Wordulu stays free. Your coffee keeps it going.</em></p>
+                        <a id="coffee-upi" class="coffee-option" href="#" hidden>UPI <small>India · GPay, PhonePe, Paytm</small></a>
+                        <p id="coffee-upi-id" class="coffee-upi-id" hidden></p>
+                        <a id="coffee-kofi" class="coffee-option" href="#" target="_blank" rel="noopener" hidden>Card / PayPal <small>Everywhere else · Ko-fi</small></a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -131,6 +150,7 @@
                 <h2>సెట్టింగ్స్ <small>Settings</small></h2>
                 <h3 class="level-heading">ఎలా టైప్ చేస్తారు? <small>How will you type?</small></h3>
                 <div class="level-picker" data-level-picker></div>
+                <a id="settings-channel-link" class="channel-link" href="#" target="_blank" rel="noopener" hidden>📢 Wordulu WhatsApp ఛానెల్</a>
             </div>
         </div>
 
@@ -152,6 +172,7 @@
 
     <!-- Firebase config and operations -->
     <script src="js/firebase-config.js"></script>
+    <script src="js/site-config.js"></script>
     <script src="js/firestore-words.js"></script>
 
     <!-- App scripts -->
@@ -166,6 +187,8 @@
     <script src="js/game.js"></script>
     <script src="js/onboarding.js"></script>
     <script src="js/yesterday.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/community.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

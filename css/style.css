@@ -1248,3 +1248,118 @@ body {
     line-height: 1;
     cursor: pointer;
 }
+
+/* Result screen: share, filter coffee, WhatsApp channel */
+.share-row {
+    display: flex;
+    gap: 10px;
+    margin: 14px 0 4px;
+}
+
+.share-button {
+    flex: 1;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.share-button.whatsapp {
+    background: #25d366;
+    color: #06371a;
+}
+
+.share-button.other {
+    background: transparent;
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+}
+
+.channel-link {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #128c4a;
+    text-decoration: none;
+}
+
+.channel-link[hidden] {
+    display: none;
+}
+
+.coffee {
+    margin-top: 12px;
+    text-align: center;
+}
+
+.coffee-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1.5px dashed #a0703c;
+    border-radius: 10px;
+    background: #fff7ec;
+    color: #6b3e12;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.coffee-options {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.coffee-options[hidden],
+.coffee-option[hidden],
+.coffee-upi-id[hidden] {
+    display: none;
+}
+
+.coffee-note {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.coffee-note em {
+    color: #777;
+}
+
+.coffee-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #6b3e12;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.coffee-option small {
+    font-weight: 500;
+    opacity: 0.85;
+    font-size: 12px;
+}
+
+.coffee-upi-id {
+    margin: -2px 0 0;
+    font-size: 13px;
+    color: #6b3e12;
+    user-select: all;
+}

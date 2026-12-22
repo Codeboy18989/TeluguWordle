@@ -23,8 +23,23 @@ Wordulu is a daily Telugu word game, inspired by Wordle and adapted for the Telu
 - **Admin Panel** (`admin.html`): Google sign-in; only accounts in the Firestore `admins` collection can change words (enforced by `firestore.rules`). See `FIREBASE_SETUP.md`
   - **Plan ahead**: a 7-day strip shows each day's word, whether it has a hint, and whether it is ✏️ safe to edit, ⚠️ live (someone somewhere is playing it) or 🔒 finished. A banner names the next day to prepare and the deadline, in the admin's own time zone and India time (a date starts first in India, about 50 hours before it ends in the US). Changing the answer of a live day asks for confirmation
 - **Corner badge on yellow**: plain yellow means the letter is elsewhere in the word. Yellow with a small green corner badge means the consonant in that spot is right (the badge shows it) but the vowel sign or conjunct is different. The first time it appears, a tip explains it
+- **Sharing**: the result screen has *WhatsApp లో పంపండి* and *Share* buttons with a spoiler-free grid and a Telugu header (date, score, streak, clues used, link)
+- **Filter coffee**: *ఇది నచ్చితే ఒక ఫిల్టర్ కాఫీ కానివ్వండి* on the result screen opens UPI (India) and Ko-fi (everywhere else). Set the links in `js/site-config.js`; it stays hidden until one is set
+- **Player counts (privacy-friendly)**: each device adds 1 to a few daily totals in Firestore `stats/{date}` (players, new, came back, played, won, shared, coffee taps, typing level). No cookies, names or IDs. The admin page shows the last 14 days. Requires the `stats` rules in `firestore.rules` to be published
 - **Yesterday's word**: returning players see yesterday's answer and clue once, on a card they can close
 - **Pollu key**: the Consonants and Conjuncts tabs have a ◌్ key, so conjuncts like ర్గ can be typed as ర + ్ + గ
+
+## Principles
+
+- **The daily word is free, forever.** Charge for *more* (an archive, practice games, a kids' mode), never for the daily ritual
+- **No ads yet.** Protect the habit first; ads can come later, if ever
+- **Privacy first.** Count totals, never people
+
+## Settings to fill in (`js/site-config.js`)
+
+- `siteUrl`: the address in shared results. Change it when Wordulu gets its own domain (also add the domain under Firebase Console > Authentication > Settings > Authorized domains, so admin sign-in works there)
+- `coffee.upiId`, `coffee.kofiUrl`: where filter coffee goes
+- `whatsappChannelUrl`: the Wordulu WhatsApp channel
 
 ## Technical Details
 
@@ -64,6 +79,9 @@ The application follows a modular design pattern with clear separation of concer
   - `learner-input.js`: English-letter keyboard and preview (Learner level)
   - `phone-input.js`: Text box for the phone's own keyboard (My phone's keyboard level)
   - `yesterday.js`: Yesterday's answer card for returning players
+  - `analytics.js`: Privacy-friendly daily player counts
+  - `community.js`: Share buttons, filter coffee and the WhatsApp channel link
+  - `site-config.js`: Links and the site address
   - `onboarding.js`: Typing levels, the how-to with its example animation, settings
   - `game.js`: Core game logic
   - `main.js`: Application entry point

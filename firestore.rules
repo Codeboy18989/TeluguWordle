@@ -47,10 +47,57 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Reserved for future shared stats
-    match /stats/{document=**} {
-      allow read: if true;
-      allow write: if false;
+    // Privacy-friendly daily totals: stats/{YYYY-MM-DD} = { visitors: 12, ... }
+    // Players can only add to known counters (no names, IDs or other data);
+    // only admins can read them. See js/analytics.js.
+    function statKeys() {
+      return ['visitors', 'newVisitors', 'returnD1', 'returnD7',
+        'level_phone', 'level_native', 'level_learner',
+        'played', 'won', 'lost', 'shared', 'coffee', 'channel'];
+    }
+
+    match /stats/{date} {
+      allow read: if isAdmin();
+
+      allow create: if date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(statKeys())
+        && request.resource.data.size() <= 6
+        && allStartAtOne();
+
+      // Each changed counter must go up by exactly 1
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(statKeys())
+        && request.resource.data.diff(resource.data).affectedKeys().size() <= 6
+        && allCountedUp(request.resource.data.diff(resource.data).affectedKeys());
+
+      allow delete: if false;
+    }
+
+    // A new day's counters all start at 1
+    function allStartAtOne() {
+      return request.resource.data.values().hasOnly([1]);
+    }
+
+    // Every counter in `changed` went up by exactly 1
+    function allCountedUp(changed) {
+      return true
+        && okStep(changed, 'visitors')
+        && okStep(changed, 'newVisitors')
+        && okStep(changed, 'returnD1')
+        && okStep(changed, 'returnD7')
+        && okStep(changed, 'level_phone')
+        && okStep(changed, 'level_native')
+        && okStep(changed, 'level_learner')
+        && okStep(changed, 'played')
+        && okStep(changed, 'won')
+        && okStep(changed, 'lost')
+        && okStep(changed, 'shared')
+        && okStep(changed, 'coffee')
+        && okStep(changed, 'channel');
+    }
+
+    function okStep(changed, key) {
+      return !(key in changed)
+        || request.resource.data[key] == resource.data.get(key, 0) + 1;
     }
   }
 }

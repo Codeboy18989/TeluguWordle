@@ -39,6 +39,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Typing levels, the how-to (first visit and ? button) and settings
     Onboarding.init();
 
+    // Privacy-friendly daily counts (see js/analytics.js)
+    WorduluStats.visit(Onboarding.getLevel());
+
     // Returning players: show yesterday's answer once
     Yesterday.show(previousGame).catch(error => console.warn('Yesterday card:', error));
 
