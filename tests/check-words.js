@@ -129,7 +129,7 @@ if (!reference) {
 /** Spell a Telugu word in the English letters that make it exactly */
 function toLatin(word) {
     const LETTERS = { 'అ': 'a', 'ఆ': 'A', 'ఇ': 'i', 'ఈ': 'I', 'ఉ': 'u', 'ఊ': 'U', 'ఎ': 'e', 'ఏ': 'E', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'O', 'ఔ': 'au',
-        'ా': 'A', 'ి': 'i', 'ీ': 'I', 'ు': 'u', 'ూ': 'U', 'ె': 'e', 'ే': 'E', 'ై': 'ai', 'ొ': 'o', 'ో': 'O', 'ౌ': 'au', 'ం': 'M', 'ః': 'H',
+        'ా': 'A', 'ి': 'i', 'ీ': 'I', 'ు': 'u', 'ూ': 'U', 'ె': 'e', 'ే': 'E', 'ై': 'ai', 'ొ': 'o', 'ో': 'O', 'ౌ': 'au', 'ృ': 'ru', 'ం': 'M', 'ః': 'H',
         'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'చ': 'c', 'ఛ': 'Ch', 'జ': 'j', 'ఝ': 'jh', 'ట': 'T', 'ఠ': 'Th', 'డ': 'D', 'ఢ': 'Dh', 'ణ': 'N',
         'త': 't', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n', 'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm', 'య': 'y', 'ర': 'r', 'ల': 'l',
         'ళ': 'L', 'వ': 'v', 'శ': 'sh', 'ష': 'Sh', 'స': 's', 'హ': 'h' };
@@ -153,7 +153,17 @@ const TYPING = {
     samipam: 'సమీపం',   // forgiving match: సమిపం isn't a word, సమీపం is
     kitiki: 'కిటికీ',
     kiTikI: 'కిటికీ',
-    pEpar: 'పేపర్'
+    pEpar: 'పేపర్',
+    // ృ is spelled ru, ri or just r
+    adrushtam: 'అదృష్టం',
+    adrishtam: 'అదృష్టం',
+    adrshtam: 'అదృష్టం',
+    hrdayam: 'హృదయం',    // not in the dictionary: r between consonants is ృ
+    karta: 'కర్త',        // after a vowel it is an ordinary r
+    mruduvu: 'మృదువు',
+    mriduvu: 'మృదువు',
+    nrutyam: 'నృత్యం',
+    nrityam: 'నృత్యం'
 };
 for (const [latin, expected] of Object.entries(TYPING)) {
     const result = silently(() => TeluguTranslit.bestMatch(latin, splitTeluguWord(expected).length));
@@ -167,15 +177,15 @@ const SHOWN = [
     ['anna', 2, 'అ అన్ అన్న్ అన్న'],
     ['kampu', 2, 'క్ క కమ్ కంప్ కంపు'],
     ['nagaram', 3, 'న్ న నగ్ నగ నగర్ నగర నగరం'],
-    ['pEpar', 3, 'ప్ పే పేప్ పేప పేపర్']
+    ['pEpar', 3, 'ప్ పే పేప్ పేప పేపర్'],
+    ['mrduvu', 3, 'మ్ మ్ర్ మృద్ మృదు మృదువ్ మృదువు']
 ];
 for (const [latin, length, expected] of SHOWN) {
     const actual = [...latin].map((_, i) => silently(() => TeluguTranslit.bestMatch(latin.slice(0, i + 1), length)).shown).join(' ');
     if (actual !== expected) fail(`"${latin}": got ${actual}, expected ${expected}`);
 }
 // The pollu must never need a tile the word doesn't have
-// (ృ has no English spelling yet, so words like అదృష్టం are left out)
-for (const word of allWords.filter(w => !w.includes('ృ'))) {
+for (const word of allWords) {
     const latin = silently(() => toLatin(word));
     const length = splitTeluguWord(word).length;
     for (let i = 1; i <= latin.length; i++) {

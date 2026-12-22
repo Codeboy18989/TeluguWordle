@@ -90,6 +90,9 @@ const TeluguTranslit = (function() {
                     const isNasal = pending.latin === 'n' || pending.latin === 'm';
                     if (isNasal && afterVowel(out) && NASAL_BEFORE.has(token.latin)) {
                         out[out.length - 1] = ANUSVARA;
+                    } else if (pending.latin === 'r' && token.latin !== 'r' && out[out.length - 2] === VIRAMA) {
+                        // An r between two consonants is the vowel ృ (krshi -> కృషి)
+                        out.splice(-2, 2, 'ృ');
                     } else {
                         out.push(VIRAMA);
                     }
@@ -147,6 +150,15 @@ const TeluguTranslit = (function() {
         return key;
     }
 
+    /**
+     * The keys a dictionary word is found under. ృ has no settled English
+     * spelling, so అదృష్టం answers to adrushtam, adrishtam and adrshtam.
+     */
+    function looseKeys(word) {
+        if (!/[ఋృ]/.test(word)) return [looseKey(word)];
+        return ['రు', 'రి', 'ర'].map(sound => looseKey(word.replace(/[ఋృ]/g, sound)));
+    }
+
     function editDistance(a, b) {
         const x = [...a], y = [...b];
         let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
@@ -168,9 +180,10 @@ const TeluguTranslit = (function() {
         if (!index || words.length !== indexedCount) {
             index = new Map();
             for (const word of words) {
-                const key = looseKey(word);
-                if (!index.has(key)) index.set(key, []);
-                index.get(key).push(word);
+                for (const key of looseKeys(word)) {
+                    if (!index.has(key)) index.set(key, []);
+                    index.get(key).push(word);
+                }
             }
             indexedCount = words.length;
         }
