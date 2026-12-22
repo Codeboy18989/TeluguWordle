@@ -186,6 +186,21 @@
         return FirebaseDB.collections.dailyWords().doc(dateKey);
     }
 
+    /**
+     * Everything scheduled from a year ago onwards, oldest first.
+     * Ask Firestore for ascending dates only: newest-first by document ID
+     * fails unless a special index is created by hand.
+     */
+    async function fetchSchedule() {
+        const snapshot = await FirebaseDB.collections.dailyWords()
+            .orderBy(firebase.firestore.FieldPath.documentId())
+            .startAt(addDays(DailyChallenge.getDateKey(), -365))
+            .get();
+        const entries = [];
+        snapshot.forEach(doc => entries.push({ id: doc.id, data: doc.data() }));
+        return entries;
+    }
+
     function showMessage(element, text, isError) {
         element.textContent = text;
         element.className = isError ? 'error-message' : 'success-message';
@@ -730,10 +745,8 @@
 
         let taken;
         try {
-            const snapshot = await FirebaseDB.collections.dailyWords()
-                .orderBy(firebase.firestore.FieldPath.documentId(), 'desc').limit(400).get();
-            taken = new Map();
-            snapshot.forEach(doc => taken.set(doc.id, doc.data()));
+            const entries = await fetchSchedule();
+            taken = new Map(entries.map(entry => [entry.id, entry.data]));
         } catch (error) {
             showMessage(message, describeError(error), true);
             return;
@@ -950,20 +963,17 @@
     async function loadWordHistory() {
         wordHistory.textContent = 'Loading...';
         try {
-            const snapshot = await FirebaseDB.collections.dailyWords()
-                .orderBy(firebase.firestore.FieldPath.documentId(), 'desc')
-                .limit(60)
-                .get();
+            const entries = (await fetchSchedule()).reverse().slice(0, 60);
 
-            if (snapshot.empty) {
+            if (!entries.length) {
                 wordHistory.innerHTML = '<p>No words have been scheduled yet.</p>';
                 return;
             }
 
             const today = DailyChallenge.getDateKey();
             const list = document.createElement('ul');
-            snapshot.forEach(doc => {
-                const data = doc.data();
+            entries.forEach(doc => {
+                const data = doc.data;
                 const item = document.createElement('li');
                 const label = doc.id > today ? ' (upcoming)' : doc.id === today ? ' (today)' : '';
                 const word = data.word || `${TeluguWordList.getWordOfDay(doc.id)} (auto)`;
