@@ -277,38 +277,23 @@ const TeluguUtils = (function() {
      * Extract the base consonant from a Telugu syllable
      * For example: 'కా' -> 'క', 'కి' -> 'క', 'క' -> 'క'
      * @param {string} syllable - A Telugu syllable (one unit)
-     * @returns {string} The base consonant, or the original if it's a vowel
+     * @returns {string} The base consonant, or the vowel letter if it starts with one
      */
     function getBaseConsonant(syllable) {
         if (!syllable || syllable.length === 0) return syllable;
 
-        // Normalize first
-        syllable = normalizeTeluguText(syllable);
-
-        // If it's a standalone vowel, return as-is
-        if (isVowel(syllable)) {
-            return syllable;
-        }
-
-        // Get the first character - this is typically the base consonant
-        const firstChar = syllable[0];
-
-        // If the first character is a consonant, that's our base
-        if (isConsonant(firstChar)) {
-            return firstChar;
-        }
-
-        // For complex cases (conjuncts), just return the first character
-        return firstChar;
+        // Everything after the first character is a sign on it (including అం -> అ)
+        return normalizeTeluguText(syllable)[0];
     }
 
     /**
-     * Check if two syllables have the same base consonant but different vowel signs
+     * Check if two syllables share their main letter but differ in the signs
+     * on it: కి / కా, క్త / క్క, and for standalone vowels ఏం / ఏ
      * @param {string} syllable1 - First syllable
      * @param {string} syllable2 - Second syllable
-     * @returns {boolean} True if same base consonant but different overall
+     * @returns {boolean} True if same main letter but different overall
      */
-    function hasSameBaseConsonant(syllable1, syllable2) {
+    function hasSameBaseLetter(syllable1, syllable2) {
         // Normalize both
         syllable1 = normalizeTeluguText(syllable1);
         syllable2 = normalizeTeluguText(syllable2);
@@ -321,12 +306,7 @@ const TeluguUtils = (function() {
         const base1 = getBaseConsonant(syllable1);
         const base2 = getBaseConsonant(syllable2);
 
-        // Both must be consonants (not standalone vowels)
-        if (!isConsonant(base1) || !isConsonant(base2)) {
-            return false;
-        }
-
-        return base1 === base2;
+        return base1 === base2 && (isConsonant(base1) || isVowel(base1));
     }
 
     // Public API
@@ -346,6 +326,6 @@ const TeluguUtils = (function() {
         getAllTeluguChars,
         generateConsonantVowelCombinations,
         getBaseConsonant,
-        hasSameBaseConsonant
+        hasSameBaseLetter
     };
 })();

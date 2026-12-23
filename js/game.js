@@ -297,8 +297,8 @@ const TeluguWordle = (function() {
     }
 
     /**
-     * Colour a tile. A "partial" yellow (same consonant, different vowel sign
-     * or conjunct) also gets a green corner badge with that consonant.
+     * Colour a tile. A "partial" yellow (same main letter, different vowel sign,
+     * conjunct or ం) also gets a green corner badge with that letter.
      */
     function applyResult(tile, result) {
         tile.classList.add(result.status);
@@ -317,8 +317,12 @@ const TeluguWordle = (function() {
             if (localStorage.getItem(PARTIAL_TIP_KEY)) return false;
             localStorage.setItem(PARTIAL_TIP_KEY, '1');
         } catch (e) { return false; }
-        showNotification(`పసుపు + ఆకుపచ్చ మూల ${partial.partial}: హల్లు ${partial.partial} సరైనదే, గుణింతం లేదా వత్తు మార్చండి\n` +
-            `Yellow with a green ${partial.partial} corner: the consonant ${partial.partial} is right, change its vowel sign or conjunct`, 6000,
+        const base = partial.partial;
+        // A standalone vowel (ఏ) has no vowel sign or conjunct to change, only ం
+        const [te, en] = TeluguUtils.isVowel(base)
+            ? [`అచ్చు ${base} సరైనదే, సున్నా చేర్చండి లేదా తీసేయండి (${base} / ${base}ం)`, `the vowel ${base} is right, but its ending isn't (${base} / ${base}ం)`]
+            : [`హల్లు ${base} సరైనదే, గుణింతం లేదా వత్తు మార్చండి`, `the consonant ${base} is right, change its vowel sign or conjunct`];
+        showNotification(`పసుపు + ఆకుపచ్చ మూల ${base}: ${te}\nYellow with a green ${base} corner: ${en}`, 6000,
             { below: state.gameBoard.querySelector(`.row[data-row="${state.currentRow - 1}"]`) });
         return true;
     }
@@ -546,20 +550,20 @@ const TeluguWordle = (function() {
         }
 
         // Second pass: Check for Telugu-specific hints in same position
-        // (same base consonant but different vowel sign - ONLY in same position)
+        // (same main letter but different signs on it - ONLY in same position)
         for (let i = 0; i < guessCopy.length; i++) {
             if (results[i].status === 'correct') {
                 continue; // Skip exact matches
             }
 
             if (i < targetCopy.length) {
-                // Check if same base consonant but different vowel sign at THIS position
-                if (TeluguUtils.hasSameBaseConsonant(guessCopy[i], targetCopy[i])) {
+                // Same main letter, different signs (కి / కా, ఏం / ఏ) at THIS position
+                if (TeluguUtils.hasSameBaseLetter(guessCopy[i], targetCopy[i])) {
                     results[i].status = 'present';
-                    // Shown as a green corner badge: this consonant is right,
-                    // the vowel sign or conjunct isn't
+                    // Shown as a green corner badge: this letter is right,
+                    // the vowel sign, conjunct or ం isn't
                     results[i].partial = TeluguUtils.getBaseConsonant(targetCopy[i]);
-                    console.log(`Telugu hint at position ${i}: ${guessCopy[i]} vs ${targetCopy[i]} (same base consonant)`);
+                    console.log(`Telugu hint at position ${i}: ${guessCopy[i]} vs ${targetCopy[i]} (same main letter)`);
                 }
             }
         }
