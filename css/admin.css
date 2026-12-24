@@ -185,9 +185,12 @@ code { overflow-wrap: anywhere; }
 .cell-actions { padding: 4px 6px; white-space: nowrap; }
 .cell-actions button { min-height: 40px; padding: 0 11px; font-size: 14px; }
 
-/* Where a live word is being played */
-.zones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 10px; }
-.zones-title { margin-right: 6px; color: var(--live); }
+/* Where a live word is being played: one block with its day, and a heavier
+   line before the next day */
+.tracker .with-zones td { border-bottom: 0; }
+.tracker .with-zones td[rowspan], .tracker .zone-row td { border-bottom: 3px solid #cbbfdd; }
+.zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 12px; }
+.zones-title { flex-basis: 100%; color: var(--live); }
 .zone { border: 1px solid var(--line); border-radius: 7px; padding: 5px 11px; font-size: 14px; line-height: 1.35; color: var(--soft); }
 .zone b, .zone span { display: block; }
 .zone.playing { background: #fdeceb; border-color: #e9a8a3; color: var(--ink); }
@@ -295,7 +298,10 @@ code { overflow-wrap: anywhere; }
     .cell-more button { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--brand); font-size: 14px; }
     .cell-actions button { min-height: 44px; }
 
-    .zones { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 0; }
+    .tracker .with-zones td[rowspan], .tracker .zone-row td { border-bottom: 0; }
+    .word-row.with-zones { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .zone-row { border: 1px solid var(--line); border-radius: 0 0 9px 9px; }
+    .zones { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; }
     .zones-title { grid-column: 1 / -1; }
     .ask-row td { border-radius: 9px; margin-top: 8px; }
     .ask-row button { margin-bottom: 6px; }

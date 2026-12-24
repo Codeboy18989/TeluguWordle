@@ -687,7 +687,8 @@ const WordTracker = (function() {
             box.append(el('div', { class: `zone ${zone.state}` },
                 el('b', {}, zone.name, zone.abbreviation ? ` ${zone.abbreviation}` : ''), el('span', {}, when)));
         });
-        return el('tr', { class: 'zone-row', 'data-key': key }, el('td', { colSpan: columns() }, box));
+        // The date and status cells above reach down beside this row
+        return el('tr', { class: 'zone-row', 'data-key': key }, el('td', { colSpan: columns() - 2 }, box));
     }
 
     function askRow(key) {
@@ -702,15 +703,20 @@ const WordTracker = (function() {
         const row = get(key);
         const [style, label] = statusOf(key);
         const answer = answerOf(key, row);
-        const tr = el('tr', { class: `word-row${openCards.has(key) ? ' open' : ''}`, 'data-key': key });
+        const live = stateOf(key) === 'live';
+        const tr = el('tr', { class: `word-row${live ? ' with-zones' : ''}${openCards.has(key) ? ' open' : ''}`, 'data-key': key });
         const count = answer ? unitsOf(answer) : [];
+        const day = dayCell(key, firstUpcoming);
+        const status = el('td', { class: `cell-status status-${style}` }, label);
+        // A live day and its time zones read as one block
+        if (live) day.rowSpan = status.rowSpan = 2;
 
         const clue = editable(key, 'hint', 'Clue', 'Add a clue');
         problemsOf(key).forEach(problem => clue.append(el('div', { class: 'problem' }, problem)));
 
         tr.append(
-            dayCell(key, firstUpcoming),
-            el('td', { class: `cell-status status-${style}` }, label),
+            day,
+            status,
             editable(key, 'word', 'Word', dateOf(key) ? answerOf(key, blank()) : 'Add a word'),
             el('td', { class: 'cell-letters', 'data-label': 'Letters', title: count.join(' · ') }, count.length ? String(count.length) : ''),
             clue,
@@ -723,7 +729,7 @@ const WordTracker = (function() {
                 openCards.has(key) ? 'Less' : 'More')));
         }
         const rows = [tr];
-        if (stateOf(key) === 'live') rows.push(zoneRow(key));
+        if (live) rows.push(zoneRow(key));
         if (ask && ask.key === key) rows.push(askRow(key));
         return rows;
     }
